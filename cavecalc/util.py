@@ -520,20 +520,26 @@ class PostProcessor(object):
         C0.988943415[13C]0.011056585O2.993996620[18O]0.006003562.
         
         Thus UCa is modelled as mmol/mol and other X/Ca as mol/mol
-        This puts each X/Ca on the same scale"""
+        This puts each X/Ca on the same scale.
+        
+        If the only U comes from the soil, nothing was scaled and the results
+        are left as they are (see Simulator.U_scale in caves.py)."""
+        
+        scale = 1 / self.s.U_scale
+        self.s.output['U(mol/kgw)'] = [value * scale for value in self.s.output['U(mol/kgw)']]
         
         if self.s.settings['precipitate_mineralogy'] == 'Calcite':
             UCa_Calcite = self.s.output.get('U/Ca(mol/mol)_Calcite')
             UCa = self.s.output.get('U/Ca(mol/mol)')
-            UCa_Calcite = [value * 0.001 if value is not None else None for value in (UCa_Calcite or [])]
-            UCa = [value * 0.001 if value is not None else None for value in (UCa or [])]
+            UCa_Calcite = [value * scale if value is not None else None for value in (UCa_Calcite or [])]
+            UCa = [value * scale if value is not None else None for value in (UCa or [])]
             self.s.output['U/Ca(mol/mol)_Calcite'] = UCa_Calcite
             self.s.output['U/Ca(mol/mol)'] = UCa
         elif self.s.settings['precipitate_mineralogy'] == 'Aragonite': 
             UCa_Aragonite = self.s.output.get('U/Ca(mol/mol)_Aragonite')
             UCa = self.s.output.get('U/Ca(mol/mol)')
-            UCa_Aragonite = [value * 0.001 if value is not None else None for value in (UCa_Aragonite or [])]
-            UCa = [value * 0.001 if value is not None else None for value in (UCa or [])]
+            UCa_Aragonite = [value * scale if value is not None else None for value in (UCa_Aragonite or [])]
+            UCa = [value * scale if value is not None else None for value in (UCa or [])]
             self.s.output['U/Ca(mol/mol)_Aragonite'] = UCa_Aragonite
             self.s.output['U/Ca(mol/mol)'] = UCa       
            
