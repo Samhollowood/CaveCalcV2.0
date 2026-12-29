@@ -11,6 +11,7 @@ Functions defined here:
 """
 
 # built-in modules
+import io
 import os
 import pandas as pd
 import multiprocessing as mp
@@ -44,8 +45,8 @@ def run_a_model(SO):
 def run_async(SO_list):
     """Run multiple models in parallel.
     
-    WARNING: Parallel processing may cause errors in some calculations. Use
-    only when absolutely necessary. run_linear() is recommended instead.
+    Each model runs in its own process. On Windows and Mac, scripts that use
+    this must start with: if __name__ == '__main__':
     
     Args:
         SO_list: A list SettingsObjects, e.g. from a SettingsMaker
@@ -54,13 +55,10 @@ def run_async(SO_list):
         'id' parameter in the settings dict.
     """
     
-    s = SO_list
-    results = {}
-    pool = mp.Pool()
-    results = [pool.apply_async(run_a_model, (e.dict(), e.id)) for e in s]
-    pool.close()
-    pool.join()
-    r = [res.get() for res in results]
+    # start each process in the current (output) directory
+    with mp.Pool(initializer=os.chdir, initargs=(os.getcwd(),)) as pool:
+        results = [pool.apply_async(run_a_model, (e,)) for e in SO_list]
+        r = [res.get() for res in results]
     r2 = sorted(r, key=lambda tup: tup[1]) # sort by model id
     return r2
     
@@ -203,6 +201,10 @@ class ForwardModels(object):
 
             
         
+        # Stop now if any model cannot be run
+        for setting in self.input:
+            ccv.check_reprecip(setting.dict())
+        
         # CDA: check the measured data and output folder before running models
         cda_ready = True
         for setting in self.input:
@@ -216,6 +218,10 @@ class ForwardModels(object):
         for path in paths:
             cda_ready = ccu.prepare_CDA(path, self.output_dir)
         
+        if paths and mode.capitalize() == 'Parallel':
+            print("The CDA writes to shared files, so models will run one at a time.")
+            mode = 'Serial'
+        
         # Saved models are only re-used if their CDA results are saved too
         if cda_ready:
             self._check_previous_saves(**kwargs)
@@ -227,7 +233,6 @@ class ForwardModels(object):
             if mode.capitalize() == 'Serial':  # Run models in order
                 results = run_linear(self.input)
             elif mode.capitalize() == 'Parallel':  # Run models multithreaded
-                print("Warning: Parallel operation accuracy not guaranteed.")
                 results = run_async(self.input)
             else:
                 raise ValueError("Mode not recognised. Use serial / parallel")
@@ -296,7 +301,7 @@ class ForwardModels(object):
 
             model_index += 1
 
-        pd.DataFrame(expanded_rows).to_csv(os.path.join(self.output_dir, 'settings_results.csv'), mode='a', header=not os.path.exists(os.path.join(self.output_dir, 'settings_results.csv')), index=False)
+        self._save_results_table(pd.DataFrame(expanded_rows), list(settings_dict))
         # Print the full absolute output directory path
         full_output_dir = os.path.abspath(self.output_dir)
         print(f"Results and settings have been saved in: {full_output_dir}")
@@ -325,6 +330,46 @@ class ForwardModels(object):
     
 
         
+    def _save_results_table(self, new, setting_names):
+        """Add models to settings_results.csv without repeating any.
+        
+        Models already in the file are kept. If a model with the same settings
+        is saved again, it replaces the earlier copy. Models are numbered in
+        the order they appear.
+        
+        Args:
+            new (DataFrame): One row per step of each model.
+            setting_names (list): Names of the columns that hold settings.
+        """
+        
+        path = os.path.join(self.output_dir, 'settings_results.csv')
+        
+        if os.path.exists(path):
+            # work with text, so that saved numbers are not altered
+            as_text = dict(dtype=str, keep_default_na=False)
+            new = pd.read_csv(io.StringIO(new.to_csv(index=False)), **as_text)
+            try:
+                old = pd.read_csv(path, **as_text)
+                names = [n for n in setting_names if n in old.columns]
+                if 'step_desc' not in old.columns or not names:
+                    raise ValueError
+            except ValueError:  # not readable as a CaveCalc results table
+                backup = os.path.join(self.output_dir, 'settings_results_old.csv')
+                os.replace(path, backup)
+                print("settings_results.csv could not be read, so it was "
+                      "renamed settings_results_old.csv")
+            else:
+                saved = set(new[names].itertuples(index=False, name=None))
+                repeat = [row in saved for row in
+                          old[names].itertuples(index=False, name=None)]
+                old = old[[not r for r in repeat]]
+                new = pd.concat([old, new], ignore_index=True).fillna('')
+                # every model starts with the 'initial_water' step
+                number = (new['step_desc'] == 'initial_water').cumsum()
+                new['Model'] = ['Model_%i' % n for n in number]
+        
+        new.to_csv(path, index=False)
+    
     def _debug(self, i):
         """Runs the specified model and saves the pq_input_log file for 
         debugging. The input log file may be run directly by PHREEQC.

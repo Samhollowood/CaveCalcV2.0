@@ -28,7 +28,7 @@ p.save()                                    # save the model output
 #
 e = cca.Evaluate()      # initialise an 'Evaluate' object
 e.load_data( dir )      # load data from dir
-e.save_all_mat( dir )   # save data to a .mat file
+e.save_all_mat( dir + 'ex2_results' )   # save data to ex2_results.mat
 e.save_csvs( dir )      # save each model to a .csv file
 
 #

@@ -22,21 +22,21 @@ import cavecalc.analyse as cca
 
 'STEP 1: Define the settings'        
 s =  {#Atmospheric  Gas End-member  
-      'atm_O2': 0.21,   #DEFAULT | atmospheric O2 (%) 
+      'atm_O2': 0.21,   #DEFAULT | atmospheric O2 (fraction, 0.21 = 21%)
       'atm_d18O': -10,  #DEFAULT | Rainfall d18O (‰). CaCO3 d18O is given on the same scale. Use VPDB for the CDA
       'atm_pCO2': 270,  #DEFAULT | atmospheric pCO2 (ppmv)
       'atm_d13C': -7,   #DEFAULT | atmospheric CO2 d13C (‰,VPDB)
-      'atm_R14C': 100,  #DEFAULT | atmospheric CO2 R14C (pmc)
+      'atm_R14C': 100,  #DEFAULT | atmospheric CO2 R14C (pmc). DCP is calculated relative to this
       
       #Soil Gas End-member 
-      'soil_O2': 0,      #DEFAULT | soil end-member O2 (%)
+      'soil_O2': 0,      #DEFAULT | soil end-member O2 (fraction)
       'soil_R14C': 100,  #DEFAULT | soil end-member R14C (pmc)
       'soil_d13C': -25,  #DEFAULT | end-member soil gas d13C (‰, VPDB)
       'soil_pCO2': [1000,2000,3000,4000,8000], #Example of placing values in a list
       
       #Atmospheric and soil gas mixing 
       'atmo_exchange':		0,	#DEFAULT | Atmospheric contribution to soil gas CO2 (0-1)
-      'init_O2':     'mix',     #DEFAULT | actual soil gas O2 content (%)
+      'init_O2':     'mix',     #DEFAULT | actual soil gas O2 content (fraction)
       'init_R14C':		'mix',	#DEFAULT | actual soil gas R14C* (pmc)
       'init_d13C':		'mix',	#DEFAULT | actual soil gas d13C* (‰, VPDB)
       'init_pCO2':		'mix',	#DEFAULT | actual soil gas pCO2* (ppmv)

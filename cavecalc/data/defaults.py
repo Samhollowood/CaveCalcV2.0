@@ -4,21 +4,21 @@
 user_filepath = ""
 
 # Atmospheric gas end-member
-atm_O2   =      0.21 # Atmospheric O2 (%)
+atm_O2   =      0.21 # Atmospheric O2 (fraction, 0.21 = 21%)
 atm_d18O =		-10	 # Rainfall d18O (per mil). CaCO3 d18O is given on the same scale. Use VPDB for the CDA
 atm_pCO2 =		270	 # Atmospheric pCO2 (ppmv)
 atm_d13C =		-7   # Atmospheric CO2 d13C (per mil VPDB)
-atm_R14C =		100  # Atmospheric CO2 R14C (pmc)
+atm_R14C =		100  # Atmospheric CO2 R14C (pmc). DCP is calculated relative to this
 
 # Soil gas end-member
-soil_O2   =            0        # end-member soil gas O2 (%)
+soil_O2   =            0        # end-member soil gas O2 (fraction)
 soil_R14C =            100      # end-member soil gas R14C (pmc)
 soil_d13C =            -25	    # end-member soil gas d13C (per mil VPDB)
 soil_pCO2 =            20000    # end-member soil gas pCO2 (ppmv)
 
 # Soil Gas Mixing
 atmo_exchange =		0	# Atmospheric contribution to soil gas CO2 (0-1)
-init_O2   =     'mix'   # actual soil gas O2 content (%)
+init_O2   =     'mix'   # actual soil gas O2 content (fraction)
 init_R14C =		'mix'	# actual soil gas R14C* (pmc)
 init_d13C =		'mix'	# actual soil gas d13C* (per mil VPDB)
 init_pCO2 =		'mix'	# actual soil gas pCO2* (ppmv). 'atm' to equilibrate with atmospheric, 'soil' to equilibrate with soil_pCO2 (after atmospheric mixing)

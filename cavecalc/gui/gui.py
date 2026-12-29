@@ -24,7 +24,7 @@ if platform != 'win32':
 from matplotlib import pyplot as plt
 from tkinter import *
 from tkinter import filedialog
-from cavecalc.analyse import Evaluate
+from cavecalc.analyse import Evaluate, CDAPlotter
 import cavecalc.data.types_and_limits
 import cavecalc.gui
 import cavecalc.gui.mapping  
@@ -452,15 +452,43 @@ class CCInputGUI(object):
             print("Both file paths are required!")
             return
 
+        # accept either the output folder or the CDA_Results folder inside it
+        if os.path.isdir(os.path.join(dir2, 'CDA_Results')):
+            dir2 = os.path.join(dir2, 'CDA_Results')
+
         try: 
-            evaluator = Evaluate()
+            plotter = CDAPlotter()
             print("Plotting...")
-            evaluator.plot_CDA(dir1, dir2)
+            plotter.plot_CDA(dir1, dir2, show=False)
             plt.show(block=False)
             plt.pause(1)
         except Exception as e:  
             print(f"Error while plotting: {e}") 
             
+    def _preview_vpdb(self):
+        """Show the rainfall d18O values converted from VSMOW to VPDB.
+        
+        For information only. The value in the box is not changed.
+        """
+        
+        values = _parse_value_input(self.settings['atm_d18O'].get())
+        if type(values) is not list:
+            values = [values]
+        try:
+            lines = ["%g VSMOW  =  %.2f VPDB" % (v, 0.97001 * v - 29.99)
+                     for v in values]
+        except TypeError:
+            lines = []
+        if not lines:
+            messagebox.showerror("Preview as VPDB",
+                "Please enter rainfall d18O as a number, or several numbers "
+                "separated by spaces.")
+            return
+        messagebox.showinfo("Preview as VPDB",
+            "If your rainfall value is in VSMOW:\n\n" + "\n".join(lines) +
+            "\n\nThis does not change the box. For the CDA, type the VPDB "
+            "value into the box yourself.")
+    
     def _show_help(self): 
         """Opens the CDA_help.txt file in the default text viewer.""" 
         try: 
@@ -506,7 +534,7 @@ class CCInputGUI(object):
                 'atm_O2': 'Sets the atmospheric O2 (given as a decimal fraction)',
                 'atm_pCO2': 'Provides the concentration of atmospheric pCO2. If atmo_exchange > 0, will impact soil-water equilibriation',
                 'atm_d13C': 'Provides the stable carbon isotope composition of atmospheric pCO2. If atmo_exchange > 0, will impact d13C after soil-water equilibriation',
-                'atm_R14C': 'Sets the radiocarbon activity of atmospheric 14C',
+                'atm_R14C': 'Sets the radiocarbon activity of atmospheric 14C. DCP is calculated relative to this value',
                 'soil_O2': 'Sets the percentage of O2 gas within the soil (given as a decimal fraction). If bedrock_pyrite > 0, will impact the amount of pyrite oxidation',
                 'soil_R14C': 'Sets the radiocarbon activity within the soil. Impacts DCP',
                 # Soil Gas Mixing
@@ -580,26 +608,9 @@ class CCInputGUI(object):
                     x = InputsRangeWidget(frame, self.settings[a]) 
                     x.grid(row=i, column=1, sticky=W) 
                     
-                    if a == 'atm_d18O':  
-                        def preview_vpdb(var=self.settings[a]):  
-                            try:  
-                                # Get the input string and split by spaces  
-                                vsmow_values = var.get().split()  
-                                # Convert each value for preview only — does NOT touch var 
-                                vpdb_values = []  
-                                for val in vsmow_values:  
-                                    val = val.strip()  
-                                    if val:   
-                                        vsmow = float(val)  
-                                        vpdb = (0.970001 * vsmow) - 29.99  
-                                        vpdb_values.append(str(round(vpdb, 4)))   
-                                        messagebox.showinfo( 
-                                            "VSMOW → VPDB preview",
-                                            "This does NOT change the model input. For the CDA, enter the "
-                                            "VPDB value yourself.\n\n" f"VPDB equivalent: {' '.join(vpdb_values)}") 
-                            except ValueError:  
-                                messagebox.showerror("Conversion Error", "Please enter valid δ¹⁸O value(s), separated by commas.")  
-                                Button(frame, text="Preview as VPDB", command=preview_vpdb).grid(row=i, column=2, sticky=W)
+                    if a == 'atm_d18O':
+                        Button(frame, text="Preview as VPDB",
+                               command=self._preview_vpdb).grid(row=i, column=2, sticky=W)
 
                 elif b == 'B': # text without range
                     label = Label(frame, text=ns(a), fg=color) 
@@ -971,10 +982,14 @@ class CDAGUI(object):
             print("Both file paths are required!")
             return
 
+        # accept either the output folder or the CDA_Results folder inside it
+        if os.path.isdir(os.path.join(dir2, 'CDA_Results')):
+            dir2 = os.path.join(dir2, 'CDA_Results')
+
         try: 
-            evaluator = Evaluate()
+            plotter = CDAPlotter()
             print("Plotting...")
-            evaluator.plot_CDA(dir1, dir2)
+            plotter.plot_CDA(dir1, dir2, show=False)
             plt.show(block=False)
             plt.pause(1)
         except Exception as e:  

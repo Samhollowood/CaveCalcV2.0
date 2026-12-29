@@ -13,14 +13,25 @@ import matplotlib
 import sys
 from sys import platform
 
-# Check platform and set backend accordingly
-if platform in ['win32', 'darwin', 'linux']:  # Windows, macOS, or Linux
-    matplotlib.use('TkAgg')  # Use TkAgg for GUI support
-else:
-    if 'ipykernel' in sys.modules:  # Check if running in Jupyter (e.g., Binder or WSL2)
-        matplotlib.use('nbAgg')  # Use nbAgg backend for Jupyter Notebooks
-    else:
-        matplotlib.use('Agg')  # Use Agg backend for headless environments
+def _can_open_windows():
+    """True if plot windows can be shown (needs tkinter and a screen)."""
+    
+    if os.environ.get('MPLBACKEND', '').lower() == 'agg':
+        return False    # the user has asked for no windows
+    if platform.startswith('linux') and not os.environ.get('DISPLAY'):
+        return False    # e.g. a server
+    try:
+        import tkinter
+    except ImportError:
+        return False
+    return True
+
+# Show plots in windows where possible. Otherwise (e.g. on a server) plots can
+# still be saved to file. Jupyter is left to use its own settings.
+if _can_open_windows():
+    matplotlib.use('TkAgg')
+elif 'ipykernel' not in sys.modules:
+    matplotlib.use('Agg')
         
 from matplotlib import pyplot as plt
 import matplotlib.patches as patches
@@ -206,6 +217,9 @@ class Evaluate(object):
                         nv.append(e)
                 n_res[k] = nv
         
+            # settings left as None (use database default) are saved as NaN
+            set = {k:(np.nan if v is None else v) for k,v in set.items()}
+            
             o = {k:(v if type(v) is list else [v]) for k,v in set.items()}
             
             a = ccu.numpify(o)                          # settings
@@ -217,6 +231,8 @@ class Evaluate(object):
             name = "m" + str(i)
             s[name] = c
 
+        if not str(file).endswith('.mat'):
+            file = str(file) + '.mat'
         sio.savemat(file, s)
 
     def filter_out_noprecip(self):
@@ -601,6 +617,7 @@ class CDAPlotter:
 
         self.trace_metals = ["Mg", "Sr", "Ba", "U", "d44"]
         self._test_cols = set()
+        self.age_label = "Age"
 
     # -------------------------------------------------------------------------
     # DATA LOADING
@@ -628,6 +645,12 @@ class CDAPlotter:
 
         # Clean test data columns
         test_cols = data["test"].columns
+        
+        # Label the age axes with the user's own column name, e.g. 'Age (ka)'
+        self.age_label = next(
+            (str(col).strip() for col in test_cols if "age" in str(col).lower()),
+            "Age",
+        )
         data["test"].columns = [test_cols[0]] + [
             col.strip().lower().replace(r"[^a-z0-9]", "")
             for col in test_cols[1:]
@@ -982,7 +1005,7 @@ class CDAPlotter:
                 axs[i].axis("off")
 
         for ax in axs[-2:]:
-            ax.set_xlabel("Age (ka)", fontsize=9.5)
+            ax.set_xlabel(self.age_label, fontsize=9.5)
 
         legend_elements = {
             "handles": [
@@ -1043,7 +1066,7 @@ class CDAPlotter:
                 self.create_boxplot_with_scatter(
                     axs[i], df_main, age_col_main, var, color, marker
                 )
-                axs[i].set_xlabel("Age (ka)", fontsize=9.5)
+                axs[i].set_xlabel(self.age_label, fontsize=9.5)
                 axs[i].set_ylabel(y_labels.get(var, var), fontsize=9.5)
                 pending_annotations.append(
                     (axs[i], subplot_titles[i], subtitles[i])
@@ -1208,7 +1231,7 @@ class CDAPlotter:
 
         # Only the bottom row carries the x-label
         for ax in axs[-2:]:
-            ax.set_xlabel("Age (ka)", fontsize=9.5)
+            ax.set_xlabel(self.age_label, fontsize=9.5)
 
         for j in range(len(self.column_mapping), len(axs)):
             axs[j].axis("off")
@@ -1291,7 +1314,7 @@ class CDAPlotter:
                 fig.savefig(path, dpi=dpi, facecolor="white")
                 print(f"[INFO] saved {os.path.abspath(path)}")
 
-            if show:
+            if show and matplotlib.get_backend().lower() != "agg":
                 plt.show()
 
         return figures

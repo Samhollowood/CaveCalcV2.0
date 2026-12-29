@@ -34,7 +34,7 @@ setup(
     url='https://www.earth.ox.ac.uk/people/samuel-hollowood',
     version='2.0',
     packages=['cavecalc', 'cavecalc.data', 'cavecalc.gui'],
-    package_data={'cavecalc.data': ['*.dat']},
+    package_data={'cavecalc.data': ['*.dat'], 'cavecalc.gui': ['*.txt']},
     scripts=['scripts/cc_input_gui.py', 'scripts/cc_output_gui.py'],
     install_requires=install_requires,   # ← <--- comma was missing here
     entry_points={

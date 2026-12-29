@@ -1,385 +1,477 @@
-# CaveCalcV2.0: A software tool for forward modelling speleothem chemistry
-
-Version 1: https://github.com/Rob-Owen/cavecalc
-
-Version 2 and CDA are under active development, so code may be more prone to errors than a stable release (please still reach out with anything you find).
+# CaveCalcV2.0
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main)
 ![GitHub License](https://img.shields.io/github/license/Samhollowood/CaveCalcV2.0)
 ![Github Release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0?include_prereleases&tag=Beta)
 
-## Table of Contents
-- [Introduction](#introduction)
-- [Features](#features)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Model Inputs](#model-inputs)
-- [Carbonate Data Analyser](#carbonate-data-analyser)
-- [Aragonite Precipitation](#aragonite-precipitation)
-- [Partition Coefficient Overrides](#partition-coefficient-overrides)
-- [The d18O Reference Scale: VSMOW vs VPDB](#the-d18o-reference-scale-vsmow-vs-vpdb)
-- [Output](#output)
-- [Plotting](#plotting)
-- [Citing this work](#citing-this-work)
-- [Contributing, questions, and issues](#contributing-questions-and-issues)
-- [License](#license)
-- [References and Acknowledgements](#references-and-acknowledgements)
+CaveCalcV2.0 models the chemistry of cave dripwater and speleothems (stalagmites and other cave carbonates). You describe the soil, bedrock and cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
 
-## Introduction
+It can also work the other way round. The **Carbonate Data Analyser (CDA)** compares your measured speleothem data with many model runs, and tells you which soil, bedrock and cave conditions could explain your measurements.
 
-CaveCalcV2.0 is an updated forward-modelling tool for simulating speleothem chemistry. It keeps the core fundamentals of the original CaveCalc (Owen et al., 2018) while adding several new features aimed at more robust, flexible and user-friendly modelling. This repository provides:
+You can use it through a window with boxes and buttons (the GUI), or with short Python scripts. You don't need to know how to program to use the GUI.
 
-- Source code: `/cavecalc/`
-- Original example scripts: `/examples/`
-- Example scripts for API-based modelling: `/API_models/`
-- Scripts to open the Graphical User Interface (GUI): `/scripts/`
+CaveCalcV2.0 builds on the original [CaveCalc](https://github.com/Rob-Owen/cavecalc) by Robert Owen (Owen et al., 2018). Version 2 and the CDA are under active development, so the code may be more prone to errors than a stable release. Please get in touch with anything you find.
 
-**Key updates in CaveCalcV2.0:**
-1. The Carbonate Data Analyser (CDA) mode, for matching model output against measured speleothem data.
-2. Aragonite speleothem precipitation, alongside calcite.
-3. U/Ca as a trace-element proxy.
-4. User-overridable partition coefficients and fractionation factors (`D_MgCa`, `D_SrCa`, `D_BaCa`, `D_UCa`, `D_44Ca`), independent of mineralogy.
+## Contents
 
-## Features
+1. [What's new in version 2](#whats-new-in-version-2)
+2. [Installation](#installation)
+3. [Run your first model](#run-your-first-model)
+4. [How the model works](#how-the-model-works)
+5. [Model inputs](#model-inputs)
+6. [Which d18O scale to use](#which-d18o-scale-to-use)
+7. [Carbonate Data Analyser (CDA)](#carbonate-data-analyser-cda)
+8. [Aragonite](#aragonite)
+9. [Using your own partition coefficients](#using-your-own-partition-coefficients)
+10. [Model outputs](#model-outputs)
+11. [Plotting](#plotting)
+12. [Problems and fixes](#problems-and-fixes)
+13. [For developers](#for-developers)
+14. [Citing, contact and licence](#citing-contact-and-licence)
 
-- **Forward modelling of speleothem chemistry**, with updated tools and examples.
-- **Easier installation** for Windows and Linux users.
-- **Carbonate Data Analyser (CDA):** automatically matches measured speleothem data against a batch of model runs.
-- **Aragonite precipitation modelling**, alongside the default calcite pathway.
-- **Site-specific partition coefficients and fractionation factors:** override any database default for Mg/Ca, Sr/Ca, Ba/Ca, U/Ca or d44Ca, without editing the thermodynamic database files.
-- **Readable output**, consolidated into a single `.csv` of settings and results per run.
-- **Flexible plotting**, for both raw model output and CDA results.
-- Supports **Python 3.0 and above** (tested with Python 3.10.12).
+## What's new in version 2
+
+- **Carbonate Data Analyser (CDA):** compares model runs with your measured data.
+- **Aragonite:** the speleothem can form as calcite or aragonite.
+- **U/Ca:** uranium is included as well as Mg, Sr and Ba.
+- **Your own partition coefficients:** set them as inputs, without editing the database files.
+- **One results table:** settings and results are saved together in a single `.csv` file.
+- **Updated carbon isotope factors:** the dissolved CO2 and bicarbonate fractionation factors have changed since version 1. Calcite d13C can differ from version 1 by around 0.5 ‰.
 
 ## Installation
 
-Installing CaveCalcV2.0 requires a terminal (Mac/Linux) or command prompt (Windows).
+You need **Python 3.10 or newer**. If you don't have Python, [Anaconda](https://www.anaconda.com/download) is the easiest way to get it, and it includes everything the GUI needs.
 
-Git (https://git-scm.com/downloads) is recommended for installation. Alternatively, download the repository as a ZIP file and extract it locally.
+Type the commands below into **Anaconda Prompt** (Windows) or **Terminal** (Mac and Linux), one line at a time.
 
-1. Clone the repository:
+**Step 1. Download the code.** If you have [Git](https://git-scm.com/downloads):
+
 ```shell
 git clone https://github.com/Samhollowood/CaveCalcV2.0.git
-```
-
-2. Move into the directory:
-```shell
 cd CaveCalcV2.0
 ```
 
-3. (Optional) Activate an Anaconda environment:
+Without Git, click the green **Code** button at the top of this page, choose **Download ZIP** and unzip it. Then use `cd` to move into the unzipped folder.
+
+**Step 2. Make a separate environment (recommended).** This keeps CaveCalc apart from your other Python projects.
+
 ```shell
-conda activate base
+conda create -n cavecalc python=3.12
+conda activate cavecalc
 ```
-Or use your own environment.
 
-There are two ways to install: `pip install .` (step 4a), which does not generate an `.egg` file, or `python setup.py install` (step 4b), which does. `setup.py install` and `.egg` files are expected to be deprecated in future versions of setuptools/pip, so `pip install .` is the preferred route going forward.
+Run `conda activate cavecalc` each time you open a new window to use CaveCalc.
 
-**4a.** Install the package:
+**Step 3. Install CaveCalc.** The full stop at the end is part of the command.
+
 ```shell
 pip install .
 ```
-Then configure phreeqpy (**non-Mac users only**):
+
+**Step 4. Windows and Linux only: set up PHREEQC.** PHREEQC is the chemistry program that CaveCalc uses. Mac users can skip this step.
+
 ```shell
 python cavecalc/configure_phreeqpy.py
 ```
-If no errors appear, CaveCalcV2.0 has installed correctly.
 
-**4b.** Alternatively:
-```shell
-python setup.py install
-```
-This configures phreeqpy automatically as part of setup. You may need to install `setuptools` first.
+**Step 5. Check that it works.**
 
-5. Verify the installation by running an example:
 ```shell
-cd examples/
+cd examples
 python example1.py
 ```
 
-6. Open the GUI:
+A graph of d13C against Ca concentration should appear. Close it to finish.
+
+### Updating to a newer version
+
+Download the new code (`git pull`, or a new ZIP), then run `pip install .` again inside the folder. Python keeps using the old version until you do this.
+
+## Run your first model
+
+### Option 1: the GUI
+
 ```shell
-cd ../scripts
+cd scripts
 python cc_input_gui.py
 ```
 
-## Usage
+1. Click a heading, such as **Soil Gas End-member**, to open it. Hover over a name to see what it does.
+2. Change any values you want. Anything you leave alone keeps its default value. Inputs in red have the most influence.
+3. To run several models at once, type several values with spaces between them (for example `1000 5000 10000`). You can also click `*` to make evenly spaced values.
+4. Choose an **Output Directory** (the folder for your results).
+5. Click **Run CaveCalc only!**. Progress appears in the window where you typed the command.
 
-Once installed, the **CaveCalcV2.0** module is available in your Python/Anaconda environment. You can run a **single model** or a **batch of models** via:
+To look at the results, click **CaveCalc Output**.
 
-### 1. Graphical User Interface (GUI)
+### Option 2: a Python script
 
-The GUI exposes model inputs grouped into collapsible sections (Atmospheric End-member, Soil Gas End-member, Bedrock Chemistry, Aragonite/Calcite Mode, Partition Coefficient Overrides, CDA Settings, and so on). Once inputs are set, click:
+Save this as `my_model.py` and run it with `python my_model.py`:
 
-- **Run CaveCalc Only!** - runs the model by itself.
-- **Run CaveCalc With CDA!** - runs the model alongside the Carbonate Data Analyser.
-
-Both single and batch runs are supported in the GUI: giving a field multiple, space-separated values runs the model over all combinations of those values.
-
-### 2. Python Scripts
-
-For scripting-based workflows, use:
-
-- `run_models.py` (in `API_models/`)
-- `run_CDA.py` (also in `API_models/`)
-- Custom `.py` scripts using either as a template
-
-#### `run_models.py`
-
-Contains a `settings` dictionary with every model input set to its default value (from `cavecalc/data/defaults.py`). Add, remove, or modify any entry to tailor the run; removing a key simply falls back to its default.
-
-#### `run_CDA.py`
-
-Structured like `run_models.py` but set up for CDA mode: a core set of inputs, some given as lists to support batch exploration of parameter space, matched against the measured data in `Example_CDA.csv`.
-
-### 3. Running scripts from the terminal
-
-```bash
-cd API_models
-python run_models.py
-```
-
-## Model Inputs
-
-Every model input is declared in three places that must stay in sync:
-
-- `cavecalc/data/defaults.py` - the default value used if a setting isn't specified.
-- `cavecalc/data/types_and_limits.py` - the accepted type/range/options for validation.
-- `cavecalc/gui/mapping.py` - the human-readable label shown in the GUI.
-
-A setting is only usable (via `SettingsObject`, `SettingsMaker`, or the GUI) once it appears in all three. `cavecalc/gui/layout.py` additionally places each GUI-exposed setting into a numbered section and widget type (see the module docstring for the section/type codes).
-
-Broad input categories include:
-- Atmospheric, soil-gas and cave-air end-members (pCO2, O2, d13C, R14C, d18O)
-- Soil-gas mixing (`init_*` settings, `atmo_exchange`)
-- Soil and bedrock trace-metal/isotope chemistry (Mg, Sr, Ba, U, d44Ca, d13C, d18O)
-- Bedrock dissolution conditions (`bedrock`, `bedrock_pyrite`, `gas_volume`, `reprecip`)
-- General run settings (`temperature`, `kinetics_mode`, `precipitate_mineralogy`, `co2_decrement`, `calcite_sat_limit`)
-- Partition coefficient / fractionation factor overrides (`D_MgCa`, `D_SrCa`, `D_BaCa`, `D_UCa`, `D_44Ca`) - see [below](#partition-coefficient-overrides)
-- CDA settings (`user_filepath`, `tolerance_*`)
-- File I/O (`out_dir`, `database`, `phreeqc_log_file`)
-
-A full reference table of every input, its units and its meaning is intended for `manual.pdf`, Table 3 (consult that document for the complete, authoritative list; this guide summarises the categories and documents the newest settings in detail, since those postdate the manual).
-
-## Carbonate Data Analyser
-
-The **Carbonate Data Analyser** (CDA) automatically compares CaveCalcV2.0 model output against measured speleothem data, across a batch of model runs, and reports which runs fall within tolerance of the measured values.
-
-### Step 1: Import measured data
-
-Point `user_filepath` at your data file:
 ```python
-'user_filepath': 'Path/to/template.csv'
+from cavecalc.forward_models import ForwardModels
+
+# Only list the inputs you want to change
+settings = {
+    'soil_pCO2': [5000, 10000, 20000],   # a list runs one model per value
+    'soil_d13C': -22,
+    'gas_volume': 100,
+    'cave_pCO2': 500,
+    'temperature': 15,
+}
+
+model = ForwardModels(settings=settings, output_dir='my_first_results')
+model.run_models()
+model.save()
 ```
-You don't need to populate every column. CDA only compares model output to the proxies present in the file. Supported proxy columns (matched by substring, so column names don't need to be exact) are: age, d13C, d18O, Mg/Ca, DCP, d44Ca, Sr/Ca, Ba/Ca and U/Ca.
 
-**Reference scale note:** your measured d18O column should be on the **VPDB** scale (the standard convention for carbonates). CaveCalc's modelled d18O output (`d18O_Calcite`/`d18O_Aragonite`) is natively on the **VSMOW** scale (inherited from the database's oxygen isotope standard), so the CDA module converts the model's d18O to VPDB internally before comparing it to your data - you do not need to convert anything yourself for CDA matching. This conversion is specific to the CDA comparison step; see [below](#the-d18o-reference-scale-vsmow-vs-vpdb) for what this means elsewhere in the model.
+Your results are in `my_first_results/settings_results.csv`, which opens in Excel.
 
-### Step 2: Define tolerance values (optional)
+If you give lists for more than one input, CaveCalc runs **every combination**. Three values of `soil_pCO2` and four of `gas_volume` make 12 models. Each model takes one or two seconds, so start small.
 
-Tolerances define what counts as a "match" between model and measured data. Set them in the GUI (CDA Settings section) or in a script:
-- `tolerance_d13C`, `tolerance_d18O`, `tolerance_d44Ca`, `tolerance_DCP`
-- `tolerance_MgCa`, `tolerance_SrCa`, `tolerance_BaCa`, `tolerance_UCa`
+If you have many models, you can run several at the same time. This needs the extra first line shown here, and doesn't work with the CDA:
 
-Leave any blank to use its default tolerance (see `cavecalc/data/defaults.py`).
-
-### Step 3: Define model inputs
-
-Set your model inputs as usual (see [Usage](#usage) and [Model Inputs](#model-inputs)).
-
-### Optional: output directory
-
-Outputs save by default to `./cavecalc_output/`. Override with:
 ```python
-'out_dir': './my_custom_output/'
+from cavecalc.forward_models import ForwardModels
+
+if __name__ == '__main__':
+    settings = {'temperature': [5, 10, 15, 20]}
+    model = ForwardModels(settings=settings, output_dir='my_parallel_results')
+    model.run_models(mode='Parallel')
+    model.save()
 ```
-or set it directly in the GUI.
 
-CDA output is stored inside the chosen output directory, in a `CDA_Results/` subfolder containing four `.csv` files (see [Output](#output)).
+There are two ready-made scripts to copy in the `API_model` folder: `run_models.py`, which lists most inputs, and `run_CDA.py` for the CDA.
 
-### Running models with CDA
+## How the model works
+
+Each model follows one parcel of water from the soil to the cave:
+
+1. **Soil:** rainwater takes up CO2 from the soil gas.
+2. **Bedrock:** the water dissolves bedrock until it is saturated.
+3. **Degassing:** the water loses a little CO2, as it does in a cave.
+4. **Carbonate forms:** losing CO2 makes calcite or aragonite form.
+
+Steps 3 and 4 repeat until the water reaches the CO2 level of the cave air (`cave_pCO2`). The results record every one of these steps, so one model gives a series of carbonate compositions. Early steps show carbonate that formed first. Later steps show carbonate that formed after more had already been lost along the way, which is known as prior carbonate precipitation.
+
+If the water has less CO2 than the cave air, it doesn't degas and no carbonate forms.
+
+## Model inputs
+
+These are the inputs most people change. Any input you leave out uses its default.
+
+| Input | Meaning | Units | Default |
+|---|---|---|---|
+| `soil_pCO2` | CO2 in the soil gas | ppmv | 20000 |
+| `soil_d13C` | d13C of the soil gas CO2 | ‰ VPDB | -25 |
+| `soil_R14C` | Radiocarbon of the soil gas CO2 | pMC | 100 |
+| `atm_R14C` | Radiocarbon of the atmosphere, used to calculate DCP | pMC | 100 |
+| `gas_volume` | Soil gas in contact with the water while bedrock dissolves. 0 is a closed system. Higher is more open. | L per kg of water | 10 |
+| `cave_pCO2` | CO2 in the cave air, where degassing stops | ppmv | 1000 |
+| `temperature` | Temperature | °C | 20 |
+| `atm_d18O` | d18O of the rainfall | ‰, see [d18O scale](#which-d18o-scale-to-use) | -10 |
+| `bedrock_mineral` | `'Calcite'`, `'Dolomite'` or `'Aragonite'` | | `'Calcite'` |
+| `bedrock_d13C` | d13C of the bedrock | ‰ VPDB | 0 |
+| `bedrock_d18O` | d18O of the bedrock | ‰, same scale as rainfall | 0 |
+| `bedrock_d44Ca` | d44Ca of the bedrock | ‰ | 0 |
+| `bedrock_MgCa`, `bedrock_SrCa`, `bedrock_BaCa`, `bedrock_UCa` | Trace elements in the bedrock | mmol/mol | 0 |
+| `precipitate_mineralogy` | Speleothem mineral, `'Calcite'` or `'Aragonite'` | | `'Calcite'` |
+
+Things to know:
+
+- **Trace elements start at 0.** If you don't set a bedrock (or soil) value for Mg, Sr, Ba or U, the modelled speleothem contains none of it.
+- **Dolomite bedrock** ignores `bedrock_MgCa` and uses equal amounts of Mg and Ca.
+- **Oxygen gas is a fraction.** For `soil_O2`, `atm_O2` and `cave_O2`, enter 0.21 for 21%.
+- **Pyrite** (`bedrock_pyrite`, in moles) needs oxygen in the soil gas to react, so set `soil_O2` above 0 as well.
+- **Radiocarbon and DCP:** DCP is calculated relative to `atm_R14C`. Either leave `atm_R14C` at 100 and enter `soil_R14C` relative to it (95 means 5% less than the atmosphere), or enter real values for both. Don't change only `atm_R14C`.
+- **Atmosphere inputs** (`atm_pCO2`, `atm_d13C`, `atm_O2`) only matter if `atmo_exchange` is above 0. This is the fraction of atmosphere mixed into the soil gas, from 0 to 1. `atm_d18O` and `atm_R14C` are different and are always used.
+- **Re-precipitation** (`reprecip`) lets carbonate form again while the bedrock dissolves. It can't be used with calcite bedrock and an aragonite speleothem.
+- **Step size:** `co2_decrement` is the fraction of dissolved CO2 removed at each step (default 0.5). Smaller values, such as 0.1, give more precise d13C but take longer.
+- **Degassing style:** `kinetics_mode` changes how degassing and precipitation happen. The default is `'multi_step_degassing'`. See Owen et al. (2018) for the others. The other cave air inputs (`cave_d13C`, `cave_d18O`, `cave_R14C`, `cave_O2`, `cave_air_volume`) are only used by `'single_step_degassing'`.
+
+The full list, with defaults, is in [`cavecalc/data/defaults.py`](cavecalc/data/defaults.py). The [manual](CaveCalcV2_0_Manual.pdf) has more detail, but parts of it are older than this page.
+
+## Which d18O scale to use
+
+Rainfall d18O is usually reported on the VSMOW scale. Speleothem d18O is usually reported on the VPDB scale. The two differ by about 30 ‰.
+
+**CaveCalc does not convert between them.** The carbonate d18O comes out on whichever scale you used for the rainfall:
+
+| You enter `atm_d18O` in | Modelled carbonate d18O is in |
+|---|---|
+| VPDB | VPDB |
+| VSMOW | VSMOW |
+
+**For the CDA, enter `atm_d18O` in VPDB**, so that it matches your measured data. Convert rainfall values first with:
+
+```
+VPDB = (0.97001 x VSMOW) - 29.99
+```
+
+For example, rainfall of -5.68 ‰ VSMOW is -35.5 ‰ VPDB, so you would enter `-35.5`. In the GUI, the **Preview as VPDB** button does this sum for you. It doesn't change the box, so type the VPDB value in yourself.
+
+Use the same scale for `bedrock_d18O` and `cave_d18O` as you use for rainfall.
+
+The other isotopes don't have this problem. d13C is always VPDB. For d44Ca, use the same standard (such as SRM 915a) for your bedrock, soil and measured data.
+
+## Carbonate Data Analyser (CDA)
+
+The CDA finds which model runs could explain your measured speleothem data.
+
+### Step 1. Prepare your measured data
+
+Make a `.csv` file with one row per age and one column per proxy. In Excel, use **Save As** and choose CSV. `CDA_template.csv` is a blank example.
+
+```
+Age,d13C,d18O,MgCa
+500,-10,-7.5,0.3
+1000,-5,-7.5,1.2
+1500,-7.5,-8,0.7
+```
+
+- You need an age column, with "age" in its name, and at least one proxy. The figures use this name as their axis label, so include the units, for example `Age (ka)`.
+- You can use any of these: d13C, d18O, d44Ca, DCP, Mg/Ca, Sr/Ca, Ba/Ca and U/Ca. Names such as `MgCa`, `Mg/Ca` and `Mg/Ca (mmol/mol)` all work.
+- Units are ‰ for isotopes (VPDB for d13C and d18O), % for DCP and mmol/mol for trace elements.
+- Leave gaps blank. Don't type text such as `n.d.` or `<0.1`.
+
+### Step 2. Choose your tolerances
+
+The tolerance is how close the model must be to your measurement to count as a match.
+
+| Input | Default | Input | Default |
+|---|---|---|---|
+| `tolerance_d13C` | 1 ‰ | `tolerance_MgCa` | 0.5 mmol/mol |
+| `tolerance_d18O` | 1 ‰ | `tolerance_SrCa` | 0.3 mmol/mol |
+| `tolerance_d44Ca` | 1 ‰ | `tolerance_BaCa` | 0.3 mmol/mol |
+| `tolerance_DCP` | 3 % | `tolerance_UCa` | 0.3 mmol/mol |
+
+Set these to suit your own data. The trace element defaults are often much larger than the values in real speleothems, especially for Ba/Ca and U/Ca. If the tolerance is larger than your measurements, almost every model will match.
+
+### Step 3. Run it
+
+**In the GUI:** open **CDA Settings**, browse to your data file, set your model inputs and click **Run CaveCalc with CDA!**.
+
+**In a script:**
+
+```python
+from cavecalc.forward_models import ForwardModels
+
+settings = {
+    # Conditions to test
+    'soil_pCO2': [2000, 5000, 8000],
+    'soil_d13C': [-18, -21],
+    'gas_volume': [50, 200],
+    'cave_pCO2': 260,
+    'atm_d18O': -35.5,              # rainfall, converted to VPDB
+    'bedrock_MgCa': [50, 100],
+
+    # CDA
+    'user_filepath': 'Example_CDA.csv',
+    'tolerance_d13C': 0.5,
+    'tolerance_d18O': 0.5,
+    'tolerance_MgCa': 0.3,
+}
+
+model = ForwardModels(settings=settings, output_dir='my_CDA_results')
+model.run_models()
+model.save()
+```
+
+Run the script from the folder that holds your data file, or give the full path to the file in `user_filepath`.
+
+To try the full example, which runs 288 models and takes several minutes:
 
 ```shell
-cd CaveCalcV2.0/API_models/
+cd API_model
 python run_CDA.py
 ```
-Or, via the GUI, click **Run CaveCalc With CDA!**.
 
-Progress is reported in the terminal/command prompt. On first use in a given output directory, you'll see something like:
+If there are matches, three figures open one at a time. Close each one to see the next. They are also saved for you.
+
+### How a match is decided
+
+The CDA looks at every step where carbonate forms, in every model, and compares it with every row of your data. A step matches a row when this is true for **all** the proxies measured in that row:
+
 ```
-CDA was initialised for the first time in the output directory. Created new 'Path/to/Output_Directory/CDA_Results/All_outputs.csv
+|CaveCalc value - measured value| <= tolerance
 ```
 
-Provided the output directory is left unchanged, running further batches appends to the existing CDA results rather than overwriting them.
+- Blank cells are skipped. The other proxies in that row must still match.
+- If you measured a trace element but left its bedrock value at 0, the model value is 0. It is compared like any other value, so it will only match if your measurement is within the tolerance of 0.
+- One model can match several rows, and can match the same row at several steps.
 
-## Aragonite Precipitation
+### CDA results
 
-Simulate **aragonite** as the speleothem precipitate via the GUI or a Python script.
+These are saved in a `CDA_Results` folder inside your output folder:
 
-### In the GUI
+| File | Contents |
+|---|---|
+| `Matches.csv` | Every match, with the model inputs that produced it. This is the main result. It is only made if there are matches. |
+| `All_outputs.csv` | Every step of every model, matched or not |
+| `Tolerances.csv` | The tolerances from your latest run |
+| `Input_Ranges.csv` | The smallest and largest value tested for the main inputs |
+| `Measured_data.csv` | A copy of your measured data |
+| `CO2_processes`, `flow_path_controls`, `model_data_comparison` | The three figures, as `.png` and `.pdf` |
 
-1. Navigate to the **Aragonite/Calcite Mode** section.
-2. Use the `precipitate_mineralogy` drop-down.
-3. Select `Aragonite`.
+Residuals in these files are the CaveCalc value minus the measured value. The files also give `f_ca` (the fraction of Ca left in the water), `d13C_init` (d13C of the dissolved carbon just after the bedrock dissolves) and the Ca concentration at the same point.
 
-CaveCalc automatically switches to the matching thermodynamic database (`aragonite.dat`) - no manual database editing required.
+### Tips
 
-### In a Python script
+- **Start wide, then narrow down.** Test a broad range of conditions with a few values each. Then add more values around the ones that match.
+- **Adding more runs:** use the same output folder and new matches are added to the old ones.
+- **Changing your measured data:** use a new output folder. CaveCalc stops with a message if you forget.
+- **If a run is interrupted:** start again in a new output folder. Otherwise some matches will be counted twice.
+- **Reading the box plots:** they show the inputs that produced a match, so they can only include values you tested.
+- **Cave pCO2:** this only sets where degassing stops. Earlier steps are the same whatever value you choose, so matched `cave_pCO2` values are usually not a reconstruction of past cave air.
+
+## Aragonite
+
+To form aragonite, set **Precipitate mineralogy** to `Aragonite` in the GUI (under **Aragonite/Calcite Mode**), or in a script:
 
 ```python
 'precipitate_mineralogy': 'Aragonite'
 ```
 
-Note that several model output keys (and some proxy behaviours, below) differ between Calcite and Aragonite runs, since each mineral has its own set of database partition coefficients and fractionation factors.
+CaveCalc switches to the aragonite database for you. Output names then end in `_Aragonite` instead of `_Calcite`, for example `d13C_Aragonite`.
 
-## Partition Coefficient Overrides
+## Using your own partition coefficients
 
-By default, CaveCalc draws every partition coefficient and fractionation factor (Mg/Ca, Sr/Ca, Ba/Ca, U/Ca, d44Ca) straight from the active thermodynamic database (`calcite.dat` or `aragonite.dat`). CaveCalcV2.0 lets you override any of these directly from your settings, without touching the database files - useful if you have site-specific partitioning constraints (e.g. from your own cave monitoring or calibration study) that differ from the generic database values.
+A partition coefficient (D) is the trace element to Ca ratio in the carbonate, divided by the ratio in the water. CaveCalc takes these from its database. If you have values for your own cave, you can use them instead:
 
-These settings are **mineralogy-agnostic**: set `D_MgCa`, say, and it is applied to whichever mineral `precipitate_mineralogy` is currently set to (resolved at run time against the matching named expression in that mineral's database). You do not need separate settings per mineralogy.
+| Input | Replaces | Form |
+|---|---|---|
+| `D_MgCa` | D for Mg/Ca | A number above 0 |
+| `D_SrCa` | D for Sr/Ca | A number above 0 |
+| `D_BaCa` | D for Ba/Ca | A number above 0 |
+| `D_UCa` | D for U/Ca | A number above 0 |
+| `D_44Ca` | Ca isotope fractionation | 1000 ln(alpha) in ‰, usually negative |
 
-| Setting | What it overrides | Units / form | Default |
-|---|---|---|---|
-| `D_MgCa` | Mg/Ca partition coefficient | Linear D (dimensionless, > 0) | `None` (database default) |
-| `D_SrCa` | Sr/Ca partition coefficient | Linear D (dimensionless, > 0) | `None` (database default) |
-| `D_BaCa` | Ba/Ca partition coefficient | Linear D (dimensionless, > 0) | `None` (database default) |
-| `D_UCa` | U/Ca partition coefficient | Linear D (dimensionless, > 0) | `None` (database default) |
-| `D_44Ca` | Ca isotope fractionation factor | **1000 x ln(alpha)**, per mil (may be negative) | `None` (database default) |
-
-A setting left as `None` uses the database default and behaves exactly as CaveCalc always has.
-
-**Important - D_44Ca units.** Unlike the other four, `D_44Ca` must be supplied directly as **1000 ln(alpha)** (the same convention the database itself uses), not as a linear partition coefficient. 
-
-**Example (API script):**
 ```python
-settings = {
-    ...
-    'precipitate_mineralogy': 'Calcite',
-    'D_MgCa': 0.02,        # override the database Mg/Ca partition coefficient
-    'D_44Ca': -0.85,       # override the Ca isotope fractionation factor (1000*ln(alpha))
-}
+'D_MgCa': 0.02,
+'D_44Ca': -0.85,
 ```
 
-**A note on physically implausible values.** Supplying a wildly unrealistic partition coefficient (e.g. `D_MgCa = 1.5`, well above typical Mg exclusion from calcite/aragonite) can push PHREEQC into severe convergence difficulty, since the solid-solution chemistry becomes thermodynamically extreme. If a run with an override fails to converge, check the value against literature-plausible partitioning for that element/mineral before assuming it's a code issue.
+In the GUI, these are under **Partition Coefficient Overrides**. Leave a box blank to use the database value.
 
-**GUI location.** These settings live in their own highlighted **Partition Coefficient Overrides** section, alongside Aragonite/Calcite Mode.
+Your value applies to whichever mineral is forming, and stays the same at every temperature. Values far outside the published range can stop the model from solving.
 
-## The d18O Reference Scale: VSMOW vs VPDB
+## Model outputs
 
-This trips people up, so it's worth stating plainly:
+Each run saves these in your output folder:
 
-- **`atm_d18O` (Rainfall d18O), `bedrock_d18O`, `cave_d18O`** - all model d18O *inputs* must be given on the **VSMOW** scale, matching the database's built-in oxygen isotope standard.
-- **`d18O_Calcite` / `d18O_Aragonite` (model output)** - natively on the **VSMOW** scale, inherited directly from that same standard.
-- **Measured speleothem d18O data** is conventionally reported on the **VPDB** scale.
+| File | Contents |
+|---|---|
+| `settings_results.csv` | All settings and results in one table. Start here. |
+| `settings.pkl`, `results.pkl` | The same information, for CaveCalc's own plotting tools |
 
-If you're plotting or comparing model d18O output directly (outside of CDA - e.g. via `analyse.py`), remember it is VSMOW and will carry an offset of roughly 30 permil relative to VPDB-reported measured values. Convert with:
-```
-VPDB = 0.970001 * VSMOW - 29.99
-```
-The CDA module applies this conversion internally and automatically when matching model output to your measured data (see [Carbonate Data Analyser](#carbonate-data-analyser)), so no manual conversion is needed there. The GUI's rainfall d18O field includes a **"Preview as VPDB"** button that shows the VPDB-equivalent of your entered value for reference only - it does not alter the field, which must remain on the VSMOW scale for the model to run correctly.
+In `settings_results.csv`, each row is one step of one model. The `Model` column says which model, and `step_desc` says which step:
 
-d13C and d44Ca don't have an analogous dual-scale issue in CaveCalc: d13C is reported on VPDB throughout, and d44Ca follows whichever standard your bedrock/soil inputs use (commonly SRM 915a) - just keep your measured data and your bedrock/soil d44Ca inputs on the same standard.
+| `step_desc` | Step |
+|---|---|
+| `initial_water` | Soil water, before it meets the bedrock |
+| `dissolve bedrock` | Water after the bedrock has dissolved |
+| `Kinetic Degassing, CaCO3_precipitation` | One degassing step, with the carbonate that formed |
 
-## Output
+The most useful columns are below. For aragonite, replace `_Calcite` with `_Aragonite`.
 
-Every CaveCalcV2.0 run (with or without CDA) generates three files in the output directory:
+| Column | Meaning |
+|---|---|
+| `d13C_Calcite`, `d18O_Calcite`, `d44Ca_Calcite` | Isotopes of the carbonate formed at that step (‰) |
+| `Mg/Ca(mol/mol)_Calcite` (also Sr, Ba, U) | Trace elements in the carbonate, in **mol/mol**. Multiply by 1000 for mmol/mol. |
+| `DCP` | Dead carbon proportion (%) |
+| `f_ca` | Fraction of Ca left in the water. 1 is just after the bedrock dissolves. Lower means more carbonate has been lost. |
+| `d13C`, `d18O`, `d44Ca`, `Mg/Ca(mol/mol)` | The same measurements for the water |
+| `Ca(mol/kgw)`, `C(mol/kgw)`, `pH` | Water chemistry |
+| `si_Calcite`, `si_Aragonite` | Saturation index. Above 0, the mineral can form. |
 
-1. **`settings.pkl`** - a pickle of all input settings for the run.
-2. **`results.pkl`** - a pickle of all model results.
-3. **`settings_results.csv`** - a consolidated, human-readable CSV of both. Model output is recorded at each stage of speleothem chemistry per model (soil-water equilibration, bedrock dissolution, CO2 degassing, and carbonate precipitation), so each output key holds an array of values across those steps.
+If you run more models in the same folder, they are added to this table. Models that are already there are not repeated.
 
-A full reference of output keys and their meaning is intended for `manual.pdf`, Table 4; note that the exact set of output keys differs slightly depending on whether `precipitate_mineralogy` is Calcite or Aragonite.
-
-If CDA was run, a `CDA_Results/` subfolder is created in the output directory, containing:
-
-1. **`Matches.csv`** - inputs, outputs and residuals for every run that matched the measured data within tolerance.
-2. **`All_outputs.csv`** - inputs, outputs and residuals for every CDA run, matched or not.
-3. **`Tolerances.csv`** - the tolerance intervals used for each proxy.
-4. **`Input_Ranges.csv`** - the range of model inputs explored across the CDA batch.
+If you run the same settings again in the same folder, CaveCalc reuses the saved results to save time. **Use a new folder after updating CaveCalc or editing its database**, or you will get the old results back.
 
 ## Plotting
 
-CaveCalcV2.0's built-in plotting lives in `analyse.py`. Generate plots after running models, or re-plot from archived output.
+**Compare models as lines.** This plots carbonate d13C as Ca is lost from the water, with one line per model:
 
-**Line plots of model output:**
 ```python
 import cavecalc.analyse as cca
-
-out_dir = 'path/to/output/'  # path to archived output data
 
 e = cca.Evaluate()
-e = e.load_data(out_dir)
-e1 = e.filter_by_index(0, n=True)  # filter out the first model step
-
-# d13C_Calcite vs f_ca, one coloured line per soil_pCO2 value
-e1.plot_models(x_key='f_ca', y_key='d13C_Calcite', label_with='soil_pCO2')
+e.load_data('my_first_results')           # your output folder
+e = e.filter_by_index(0, n=True)          # leave out the first step (soil water)
+e.plot_models(x_key='f_ca', y_key='d13C_Calcite', label_with='soil_pCO2')
+cca.plt.show()
 ```
-`x_key`/`y_key` can be any model output key; `label_with` can be any model input key. The set of available output keys is given in `manual.pdf`, Table 3/4, and differs slightly between Calcite and Aragonite runs.
 
-**Point/scatter plots:**
+**Compare one step from each model.** This plots the final step of each model as points:
+
 ```python
 import cavecalc.analyse as cca
-
-out_dir = 'path/to/output/'
 
 e = cca.Evaluate()
-e = e.load_data(out_dir)
-
-# f_ca vs d13C_Calcite at the final (cave-air-equilibrated) step
-e.plot_points(x_key='f_ca', y_key='d13C_Calcite', point_index=-1, label_with='soil_pCO2')
+e.load_data('my_first_results')
+e.plot_points('o', x_key='f_ca', y_key='d13C_Calcite', plot_index=-1, label_with='soil_pCO2')
+cca.plt.show()
 ```
 
-**CDA plots:** three plots (CO2 processes, flow-path controls, model-data comparison) are generated automatically after a CDA run, and can also be regenerated manually from archived CDA output:
+`plot_index` picks the step: `0` is the soil water, `1` is after the bedrock dissolves and `-1` is the final step. `x_key` and `y_key` can be any output column, and `label_with` can be any input.
+
+**Redraw the CDA figures** from saved results. In the GUI, open **CDA Settings**, choose your data file and results folder, and click **Plot**. In a script:
+
 ```python
 import cavecalc.analyse as cca
 
-e = cca.CDAPlotter()
-
-user_filepath = 'path/to/data.csv'          # measured data used in the CDA run
-out_dir = 'path/to/out_dir/CDA_Results/'    # archived CDA_Results directory
-
-plot = e.plot_CDA(user_filepath, out_dir)
+plotter = cca.CDAPlotter()
+plotter.plot_CDA('Example_CDA.csv', 'my_CDA_results/CDA_Results')
 ```
-The CDA plotting routine doesn't plot every input variable - only a representative selection. The full set of inputs/outputs for every matched run is always available in `Matches.csv`.
 
-## Citing this work
+**Use the results in MATLAB.** This saves all your models to `my_results.mat`:
 
-If you use CaveCalcV2.0, please cite: *(citation details to be added on publication)*.
+```python
+import cavecalc.analyse as cca
 
-## Contributing, questions, and issues
+e = cca.Evaluate()
+e.load_data('my_first_results')
+e.save_all_mat('my_results')
+```
 
-Suggestions, improvements, questions or comments are welcome - please open an issue, start a discussion, or [get in touch](mailto:samuel.hollowood@earth.ox.ac.uk).
+## Problems and fixes
 
-## License
+| Problem | Try this |
+|---|---|
+| `IPhreeqc failed to load` | Do installation step 4 again (Windows and Linux). |
+| `No module named 'cavecalc'` | Activate your environment (`conda activate cavecalc`), then run `pip install .` in the CaveCalcV2.0 folder. |
+| `No module named 'tkinter'` | On Linux, run `sudo apt install python3-tk`. Anaconda already includes it. |
+| My changes or an update made no difference | Run `pip install .` again, and use a new output folder. |
+| The CDA finds no matches | Check that rainfall d18O is in VPDB. Check that bedrock values are set for every trace element you measured. Then widen your input ranges or tolerances. |
+| The CDA says the folder holds results for different data | Your measured data has changed. Use a new output folder. |
+| No carbonate forms | `soil_pCO2` must be high enough for the water to degas in the cave. Raise `soil_pCO2` or lower `cave_pCO2`. |
+| PHREEQC gives an error, or says it has not converged | One of the inputs is probably extreme. Check that oxygen is a fraction and that partition coefficients are realistic. |
 
-This project is licensed under the MIT license.
+## For developers
 
-## References and Acknowledgements
+| Folder or file | Contents |
+|---|---|
+| `cavecalc/caves.py` | The core chemistry, and the link to PHREEQC |
+| `cavecalc/forward_models.py` | Runs and saves batches of models |
+| `cavecalc/util.py` | Reads the database, processes results and runs the CDA |
+| `cavecalc/analyse.py` | Loads and plots results |
+| `cavecalc/setter.py` | Checks inputs and builds combinations of them |
+| `cavecalc/data/` | Default inputs, input limits and the `calcite.dat` and `aragonite.dat` databases |
+| `cavecalc/gui/` | The GUI |
+| `API_model/`, `examples/`, `scripts/` | Scripts to copy, examples, and the files that open the GUI |
 
-### Scientific references
+To add a new input, add it to `cavecalc/data/defaults.py`, `cavecalc/data/types_and_limits.py`, `cavecalc/gui/mapping.py` and `cavecalc/gui/layout.py`.
 
-- Owen, R., Day, C.C. and Hu, C.-Y. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122. (original CaveCalc model)
+## Citing, contact and licence
 
-### Software dependencies
+If you use CaveCalcV2.0, please cite it. *(Citation details will be added on publication.)* Please also cite the original model:
 
-This repository uses the following open-source libraries:
+- Owen, R., Day, C.C. and Hu, C.-Y. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122.
 
-- **scipy** (v1.13.1) - Scientific computing tools
-- **numpy** (v1.26.4) - Fundamental package for numerical computing
-- **matplotlib** (v3.8.4) - Plotting and visualisation library
-- **inflection** (v0.5.1) - String transformation utilities
-- **phreeqpy** (v0.6.0) - Python interface for PHREEQC geochemical modelling
-- **seaborn** (v0.13.2) - Statistical data visualisation based on matplotlib
-- **pandas** (v2.2.3) - Data structures and data analysis tools
-- **pywin32** (v305.1) - Windows extensions for Python
+Questions and suggestions are welcome. Open an [issue](https://github.com/Samhollowood/CaveCalcV2.0/issues) or [email Samuel Hollowood](mailto:samuel.hollowood@earth.ox.ac.uk).
 
-**matplotlib dependencies:** contourpy (v1.2.0), cycler (v0.11.0), fonttools (v4.51.0), kiwisolver (v1.4.4), packaging (v23.2), pillow (v10.4.0), pyparsing (v3.0.9), python-dateutil (v2.9.0.post0)
+CaveCalcV2.0 is released under the [MIT licence](LICENSE).
 
-**pandas dependencies:** pytz (v2024.1), tzdata (v2023.3)
-
-**Other dependencies:** six (v1.16.0) - Python 2/3 compatibility utilities
-
-We thank the developers of these libraries for making this work possible.
+It uses [PHREEQC](https://www.usgs.gov/software/phreeqc-version-3) through phreeqpy, along with numpy, scipy, pandas, matplotlib, seaborn and inflection. These are installed automatically. Thank you to everyone who develops them.
 
 Samuel J. Hollowood is funded by a UKRI NERC DTP Award (NE/S007474/1) and gratefully acknowledges their support.
-

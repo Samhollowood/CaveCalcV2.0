@@ -12,7 +12,7 @@ Consult the documentation for caves.py for detailed info on all methods and
 objects used.
 """
 
-from cavecalc.caves_Uranium import *
+from cavecalc.caves import *
 from cavecalc.setter import SettingsObject
 import cavecalc.util as ccu
 import matplotlib.pyplot as plt

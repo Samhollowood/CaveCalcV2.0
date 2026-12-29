@@ -53,6 +53,20 @@ PHREEQC_TOLERANCE = 0.25            #   tolerance on phreeqc percent error
 PRESSURE =  1.001                   #   atmospheric pressure (bar)
 BEDROCK_PHASE_QZ_LEVEL = 1e-10  #   precision of bedrock phase declaration
 
+def check_reprecip(settings):
+    """Stop if calcite would re-precipitate from an aragonite-speleothem model.
+    
+    aragonite.dat has no isotope reactions for calcite, so calcite that forms
+    while the bedrock dissolves would give meaningless isotope values.
+    """
+    
+    if (settings['reprecip'] and
+        settings['bedrock_mineral'].capitalize() == 'Calcite' and
+        settings['precipitate_mineralogy'].capitalize() == 'Aragonite'):
+        raise ValueError("'reprecip' cannot be used with calcite bedrock and "
+            "an aragonite speleothem. Set reprecip to False, or change "
+            "bedrock_mineral or precipitate_mineralogy.")
+
 # Class definitions
 class Solution(object):
     """Performs calculations for aqueous reactions.
@@ -1685,6 +1699,8 @@ class Simulator(object):
             A dict containing step-by-step model results as specified by 
             SELECTED_OUTPUT.
         """
+        
+        check_reprecip(self.settings)
         
         # initialise soil water and calculate it's initial state
         water = Solution(self)

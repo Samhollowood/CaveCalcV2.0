@@ -195,6 +195,9 @@ class SettingsObject(object):
             if r[0] is not None and b < r[0]:
                 raise ValueError("%s invalid value: %f is less than %f" % 
                     (a, b, r[0]))
+            if r[1] is not None and b > r[1] and a.endswith('_O2'):
+                raise ValueError("%s invalid value: %g. Enter oxygen as a "
+                    "fraction from 0 to 1 (0.21 = 21%%)." % (a, b))
             if r[1] is not None and b > r[1]:
                 raise ValueError("%s invalid value: %f is greater than %f" % 
                     (a, b, r[1]))
@@ -251,6 +254,10 @@ class SettingsObject(object):
                 db_path = os.path.dirname(cavecalc.data.__file__)
                 v = os.path.join(db_path,v)
             self.validate_entry(k, v)
+            
+            # use the standard spelling (e.g. 'aragonite' becomes 'Aragonite')
+            if type(cc_types[k]) is list and isinstance(v, str):
+                v = [e for e in cc_types[k] if e.lower() == v.lower()][0]
             setattr(self, k, v)
     
     def get(self, *args):

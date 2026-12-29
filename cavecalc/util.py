@@ -229,7 +229,7 @@ class DBReader(object):
             alpha for the reaction.
         """
     
-        ln1000a = self.get_1000lnalpha(isotope, species, temperature=298.15)
+        ln1000a = self.get_1000lnalpha(isotope, species, temperature)
         return math.exp(0.001*ln1000a)
     
     def get_iso_stnd(self, isotope):
@@ -1041,8 +1041,8 @@ class PostProcessor(object):
         To avoid confusion, spurious post-dissolution R14C values reported by
         IPhreeqc are set equal to the post-dissolution value.
         
-        This method also adds a new column ('DCP') to the output. Note that
-        the DCP calculation assumes modern = 100 pMC.
+        This method also adds a new column ('DCP') to the output. DCP is
+        calculated relative to the atmosphere given by atm_R14C (pMC).
         """
 
         for key in self.s.output.keys():
@@ -1054,9 +1054,12 @@ class PostProcessor(object):
                     elif pmc is not None:
                         self.s.output[key][i] = pmc
                         
-        atmo_a14c_init = 100 # placeholder value (pMC)
-        self.s.output['DCP'] = [ (1-v/atmo_a14c_init)*100 for v in 
-                                 self.s.output['R14C'] ]
+        atmo_a14c_init = self.s.settings['atm_R14C'] # atmosphere (pMC)
+        if atmo_a14c_init > 0:
+            self.s.output['DCP'] = [ (1-v/atmo_a14c_init)*100 for v in 
+                                     self.s.output['R14C'] ]
+        else:   # DCP has no meaning without 14C in the atmosphere
+            self.s.output['DCP'] = [ np.nan for v in self.s.output['R14C'] ]
                         
     def tidy(self):
         """Rename PHREEQC variable names with more reader-friendly syntax. 

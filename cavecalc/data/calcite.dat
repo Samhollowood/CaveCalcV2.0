@@ -4127,6 +4127,30 @@ H[14C]O3- + TC[18O]O[18O]- = T[14C][18O]O[18O]- + HCO3-
 H[14C]O3- + TC[18O]2O- = T[14C][18O]2O- + HCO3-
 H[14C]O3- + TC[18O]3- = T[14C][18O]3- + HCO3-
 #
+# SO4-2 oxygen isotopes
+# Added December 2026. Without these species, sulphate from pyrite oxidation
+# holds only 16O, which artificially raises the d18O of the water and CaCO3.
+# Sulphate is given the same 18O/16O ratio as the water (alpha = 1).
+#
+SO4-2 + H2[18O] = SO3[18O]-2 + H2O
+     log_k           0.602059991328                          # log10(4)
+     -gamma          5.0000   -0.0400
+
+HSO4- + SO3[18O]-2 = HSO3[18O]- + SO4-2
+     log_k           0.0
+
+CaSO4 + SO3[18O]-2 = CaSO3[18O] + SO4-2
+     log_k           0.0
+
+MgSO4 + SO3[18O]-2 = MgSO3[18O] + SO4-2
+     log_k           0.0
+
+FeSO4 + SO3[18O]-2 = FeSO3[18O] + SO4-2
+     log_k           0.0
+
+FeSO4+ + SO3[18O]-2 = FeSO3[18O]+ + SO4-2
+     log_k           0.0
+#
 # CO3-2 reactions
 # last update July 31, 2006
 # Checked September 19, 2006
@@ -7378,6 +7402,7 @@ SOLUTION_SPECIES # 44Ca exchange reactions
 [44Ca]+2 + CaOH+ = [44Ca]OH+ + Ca+2
 [44Ca]+2 + CaHCO3+ = [44Ca]HCO3+ + Ca+2
 [44Ca]+2 + CaSO4 = [44Ca]SO4 + Ca+2
+[44Ca]+2 + CaSO3[18O] = [44Ca]SO3[18O] + Ca+2
 [44Ca]+2 + CaHSO4+ = [44Ca]HSO4+ + Ca+2
 [44Ca]+2 + CaPO4- = [44Ca]PO4- + Ca+2
 [44Ca]+2 + CaHPO4 = [44Ca]HPO4 + Ca+2
