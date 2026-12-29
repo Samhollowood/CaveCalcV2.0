@@ -318,6 +318,96 @@ class PhreeqcInputLog(object):
         self.pq_input.write(string)
         self.pq_input.close()
 
+# Proxies the CDA can compare. Column names in the user's file are matched by
+# substring, after removing capitals, spaces and symbols (Mg/Ca -> mgca).
+CDA_PROXIES = ['d13c', 'd18o', 'mgca', 'dcp', 'd44ca', 'srca', 'baca', 'uca']
+
+def read_measured_data(file_path):
+    """Read the user's measured speleothem data for the CDA.
+    
+    Args:
+        file_path (str): Path to the user's .csv file.
+    Returns:
+        A pandas DataFrame with simplified column names (e.g. 'mgca').
+    Raises:
+        FileNotFoundError or ValueError, with an explanation, if the file
+        cannot be used.
+    """
+    
+    if not os.path.isfile(file_path):
+        raise FileNotFoundError("CDA: cannot find your measured data file:\n"
+            "    %s\nCheck the path given in 'user_filepath'." % file_path)
+    
+    df = pd.read_csv(file_path)
+    # Strip whitespace from the headers and normalize column names by removing special characters
+    df.columns = df.columns.str.strip().str.lower().str.replace(r'[^a-z0-9]', '', regex=True)
+    
+    if not any('age' in col for col in df.columns):
+        raise ValueError("CDA: your measured data needs a column with 'age' in "
+            "its name.\n    File: %s" % file_path)
+    
+    proxy_columns = [col for col in df.columns if any(p in col for p in CDA_PROXIES)]
+    if not proxy_columns:
+        raise ValueError("CDA: no proxy columns found in your measured data. "
+            "Use names such as d13C, d18O, d44Ca, DCP, Mg/Ca, Sr/Ca, Ba/Ca or "
+            "U/Ca.\n    File: %s" % file_path)
+    
+    for p in CDA_PROXIES:
+        col = [c for c in df.columns if p in c]
+        if col and not pd.api.types.is_numeric_dtype(df[col[0]]):
+            raise ValueError("CDA: the column '%s' in your measured data "
+                "contains text. Use numbers only, and leave gaps blank.\n"
+                "    File: %s" % (col[0], file_path))
+    return df
+
+def prepare_CDA(file_path, output_dir):
+    """Check the measured data and output folder before any models are run.
+    
+    A copy of the measured data is kept in CDA_Results/Measured_data.csv. CDA
+    results are added to on each run, so this makes sure that one folder only
+    ever holds results for one set of measured data.
+    
+    Args:
+        file_path (str): Full path to the user's .csv file.
+        output_dir (str): The model output directory.
+    Returns:
+        True if CDA results already exist in the folder for this data.
+    """
+    
+    df = read_measured_data(file_path)
+    cda_dir = os.path.join(output_dir, 'CDA_Results')
+    data_copy = os.path.join(cda_dir, 'Measured_data.csv')
+    results_exist = os.path.exists(os.path.join(cda_dir, 'All_outputs.csv'))
+    
+    if results_exist:
+        if not os.path.exists(data_copy):
+            raise ValueError("CDA: this output folder holds results from an "
+                "earlier version of the CDA. Choose a new output folder.\n"
+                "    Folder: %s" % os.path.abspath(output_dir))
+        with open(data_copy, 'r', encoding='utf-8') as f:
+            previous = f.read().splitlines()
+        if df.to_csv(index=False).splitlines() != previous:
+            raise ValueError("CDA: this output folder holds results for "
+                "different measured data. Choose a new output folder.\n"
+                "    Folder: %s" % os.path.abspath(output_dir))
+    else:
+        os.makedirs(cda_dir, exist_ok=True)
+        df.to_csv(data_copy, index=False, encoding='utf-8')
+    
+    return results_exist
+
+def within_tolerance(modelled, measured, tolerance):
+    """Test one proxy: is |modelled - measured| <= tolerance?
+    
+    A blank measurement puts no constraint on the match, so returns True.
+    """
+    
+    if pd.isna(measured):
+        return True
+    if modelled is None:
+        return False
+    return bool(abs(modelled - measured) <= tolerance)
+
 class PostProcessor(object):
     """Performs offline calculations and formatting of model results.
     
@@ -449,17 +539,24 @@ class PostProcessor(object):
            
         
     def CDA(self):
-        """Performs the CDA 
+        """Performs the CDA (Carbonate Data Analyser).
         
-        Extract users input data 
-        Extracts the last index of the model data for current iteration
-        Define key input settings
-        Caclulates the residual (input data - modeled data) at each point in time-seris
-        Checks whether residual falls within tolerance level
-        If it does - there is a successful match 
-        Appends input settings and residual values to CDA.xlsx
+        Compares every carbonate-precipitating step of the current model with
+        every row (age) of the user's measured data. A step matches a row if
+        |CaveCalc - measured| <= tolerance for all proxies measured in that row.
         
+        Results are added to the .csv files in the CDA_Results folder:
+            Matches.csv      - steps that match, with model inputs and residuals
+            All_outputs.csv  - every step, matched or not
+            Tolerances.csv   - tolerance used for each proxy
+            Input_Ranges.csv - smallest and largest value of each model input
+        
+        Residuals are CaveCalc - measured.
         """
+        
+        # The CDA only runs if the user has provided measured data
+        if not self.s.settings['user_filepath']:
+            return
         
         # If output_dir is provided, use it; otherwise, default to the current working directory 
         output_dir = os.getcwd() 
@@ -484,38 +581,28 @@ class PostProcessor(object):
 
         file_path = os.path.abspath(self.s.settings['user_filepath'])
 
-        if not file_path:
-            return
+        # Load the users time-series file
+        df = read_measured_data(file_path)
 
-        try:
-            # Load the users time-series  file
-            df = pd.read_csv(file_path)
-            # Strip whitespace from the headers and normalize column names by removing special characters
-            df.columns = df.columns.str.strip().str.lower().str.replace(r'[^a-z0-9]', '', regex=True)
+        age_column = [col for col in df.columns if 'age' in col.lower()]
+        d13C_columns = [col for col in df.columns if 'd13c' in col.lower()]
+        d18O_columns = [col for col in df.columns if 'd18o' in col.lower()]
+        mgca_column = [col for col in df.columns if 'mgca' in col.lower()]
+        dcp_column = [col for col in df.columns if 'dcp' in col.lower()]
+        d44Ca_column = [col for col in df.columns if 'd44ca' in col.lower()]
+        srca_column = [col for col in df.columns if 'srca' in col.lower()]
+        baca_column = [col for col in df.columns if 'baca' in col.lower()]
+        uca_column = [col for col in df.columns if 'uca' in col.lower()]
 
-            age_column = [col for col in df.columns if 'age' in col.lower()]
-            d13C_columns = [col for col in df.columns if 'd13c' in col.lower()]
-            d18O_columns = [col for col in df.columns if 'd18o' in col.lower()]
-            mgca_column = [col for col in df.columns if 'mgca' in col.lower()]
-            dcp_column = [col for col in df.columns if 'dcp' in col.lower()]
-            d44Ca_column = [col for col in df.columns if 'd44ca' in col.lower()]
-            srca_column = [col for col in df.columns if 'srca' in col.lower()]
-            baca_column = [col for col in df.columns if 'baca' in col.lower()]
-            uca_column = [col for col in df.columns if 'uca' in col.lower()]
-
-            age_data = df[age_column[0]].tolist()
-            d13C_data = df[d13C_columns[0]].tolist() if d13C_columns else None
-            d18O_data = df[d18O_columns[0]].tolist() if d18O_columns else None
-            MgCa_data = df[mgca_column[0]].tolist() if mgca_column else None
-            dcp_data = df[dcp_column[0]].tolist() if dcp_column else None
-            d44Ca_data = df[d44Ca_column[0]].tolist() if d44Ca_column else None
-            SrCa_data = df[srca_column[0]].tolist() if srca_column else None
-            BaCa_data = df[baca_column[0]].tolist() if baca_column else None
-            UCa_data = df[uca_column[0]].tolist() if uca_column else None
-          
-            
-        except Exception as e:
-            return
+        age_data = df[age_column[0]].tolist()
+        d13C_data = df[d13C_columns[0]].tolist() if d13C_columns else None
+        d18O_data = df[d18O_columns[0]].tolist() if d18O_columns else None
+        MgCa_data = df[mgca_column[0]].tolist() if mgca_column else None
+        dcp_data = df[dcp_column[0]].tolist() if dcp_column else None
+        d44Ca_data = df[d44Ca_column[0]].tolist() if d44Ca_column else None
+        SrCa_data = df[srca_column[0]].tolist() if srca_column else None
+        BaCa_data = df[baca_column[0]].tolist() if baca_column else None
+        UCa_data = df[uca_column[0]].tolist() if uca_column else None
 
         tolerance =    self.s.settings['tolerance_d13C']
         d18O_tolerance = self.s.settings['tolerance_d18O']
@@ -663,50 +750,58 @@ class PostProcessor(object):
                
                d18O_residual = (
                    d18O_spel - d18O_data[index] 
-                   if d18O_data and index < len(d18O_data) and d18O_spel and d18O_data[index] not in [None, '', float('nan')] 
+                   if d18O_data and index < len(d18O_data) and d18O_spel is not None and d18O_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                MgCa_residual = ( 
                    MgCa_spel - MgCa_data[index] 
-                   if MgCa_data and index < len(MgCa_data) and MgCa_spel and MgCa_data[index] not in [None, '', float('nan')] 
+                   if MgCa_data and index < len(MgCa_data) and MgCa_spel is not None and MgCa_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                dcp_residual = ( 
                    dcp_spel - dcp_data[index] 
-                   if dcp_data and index < len(dcp_data) and dcp_spel and dcp_data[index] not in [None, '', float('nan')] 
+                   if dcp_data and index < len(dcp_data) and dcp_spel is not None and dcp_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                d44Ca_residual = ( 
                    d44Ca_spel - d44Ca_data[index] 
-                   if d44Ca_data and index < len(d44Ca_data) and d44Ca_spel and d44Ca_data[index] not in [None, '', float('nan')] 
+                   if d44Ca_data and index < len(d44Ca_data) and d44Ca_spel is not None and d44Ca_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                SrCa_residual = ( 
                    SrCa_spel - SrCa_data[index] 
-                   if SrCa_data and index < len(SrCa_data) and SrCa_spel and SrCa_data[index] not in [None, '', float('nan')] 
+                   if SrCa_data and index < len(SrCa_data) and SrCa_spel is not None and SrCa_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                BaCa_residual = ( 
                    BaCa_spel - BaCa_data[index] 
-                   if BaCa_data and index < len(BaCa_data) and BaCa_spel and BaCa_data[index] not in [None, '', float('nan')] 
+                   if BaCa_data and index < len(BaCa_data) and BaCa_spel is not None and BaCa_data[index] not in [None, '', float('nan')] 
                    else None) 
                
                UCa_residual = (
                    UCa_spel - UCa_data[index] 
-                   if UCa_data and index < len(UCa_data) and UCa_spel and UCa_data[index] not in [None, '', float('nan')] 
+                   if UCa_data and index < len(UCa_data) and UCa_spel is not None and UCa_data[index] not in [None, '', float('nan')] 
                    else None)
 
-               # Check if residuals are within tolerance
-               residual_check = abs(residual) <= tolerance if d13C_data else True
-               d18O_check = abs(d18O_residual) <= d18O_tolerance if d18O_residual is not None and not math.isnan(d18O_residual) else True
-               MgCa_check = abs(MgCa_residual) <= mg_tolerance if MgCa_residual is not None and not math.isnan(MgCa_residual) else True
-               dcp_check = abs(dcp_residual) <= dcp_tolerance if dcp_residual is not None and not math.isnan(dcp_residual) else True
-               d44Ca_check = abs(d44Ca_residual) <= d44Ca_tolerance if d44Ca_residual is not None and not math.isnan(d44Ca_residual) else True
-               SrCa_check = abs(SrCa_residual) <= sr_tolerance if SrCa_residual is not None and not math.isnan(SrCa_residual) else True
-               BaCa_check = abs(BaCa_residual) <= ba_tolerance if BaCa_residual is not None and not math.isnan(BaCa_residual) else True
-               UCa_check = abs(UCa_residual) <= u_tolerance if UCa_residual is not None and not math.isnan(UCa_residual) else True
+               # Match rule: carbonate forms at this step, and every measured
+               # proxy satisfies |CaveCalc - measured| <= tolerance.
+               # Blank measurements are skipped, but at least one is needed.
+               comparisons = [
+                   (d13C_spel, d13C_data, tolerance),
+                   (d18O_spel, d18O_data, d18O_tolerance),
+                   (MgCa_spel, MgCa_data, mg_tolerance),
+                   (dcp_spel, dcp_data, dcp_tolerance),
+                   (d44Ca_spel, d44Ca_data, d44Ca_tolerance),
+                   (SrCa_spel, SrCa_data, sr_tolerance),
+                   (BaCa_spel, BaCa_data, ba_tolerance),
+                   (UCa_spel, UCa_data, u_tolerance) ]
+               comparisons = [(model, data[index], tol) for model, data, tol in comparisons if data]
+               
+               carbonate_forms = not math.isnan(d13C_spel)
+               any_measured = any(not pd.isna(measured) for _, measured, _ in comparisons)
+               all_within = all(within_tolerance(*c) for c in comparisons)
             
-               if residual_check and MgCa_check and dcp_check and d44Ca_check and SrCa_check and BaCa_check and UCa_check and d18O_check: 
+               if carbonate_forms and any_measured and all_within: 
                    extended_record = base_record.copy() 
                    if d18O_data:  
                        extended_record.update({
@@ -748,9 +843,10 @@ class PostProcessor(object):
             'Variable': [    'soil_pCO2', 'soil_d13C', 'cave_pCO2', 'gas_volume', 'temperature', 'atm_d18O', 
     'bedrock_pyrite', 'soil_U', 'bedrock_UCa', 'soil_Mg', 'bedrock_MgCa', 'soil_Ba', 
     'bedrock_BaCa', 'soil_Sr', 'bedrock_SrCa', 'soil_O2', 'soil_R14C', 'atm_pCO2', 'atm_d13C'],
-            'Minimum': [None] * 19, 
-            'Maximum': [None] * 19, 
              }
+           # Start both columns with the values of the current model
+           input_ranges_data['Minimum'] = [self.s.settings[v] for v in input_ranges_data['Variable']]
+           input_ranges_data['Maximum'] = list(input_ranges_data['Minimum'])
         
            input_ranges_df = pd.DataFrame(input_ranges_data)
         
@@ -760,12 +856,13 @@ class PostProcessor(object):
                # Handle d13C_value
                d13C_value = d13C_data[index] if d13C_data and index < len(d13C_data) else np.nan
                
+               # Residuals are CaveCalc - measured, as in Matches.csv
                # Base dictionary with common keys for CDA.xlsx 
                all_records = { 
                 'Age': age_data[index],  
                 'd13C': d13C_value, 
                 'CaveCalc d13C': d13C_spel, 
-                'd13C residual': residual, 
+                'd13C residual': d13C_spel - d13C_value, 
                 'f_ca': f_ca, 
                 'd13C_init': d13C_DIC,
                 'Ca (mol/kgw)': ca,  
@@ -778,14 +875,14 @@ class PostProcessor(object):
                     'd18O': d18O_data[index],
                     'CaveCalc d18O': d18O_spel,
                     'rainfall d18O': atm_d18O, 
-                    'd18O residual': d18O_data[index] -  d18O_spel, 
+                    'd18O residual': d18O_spel - d18O_data[index], 
                 })
             
                if MgCa_data: 
                    all_all_records.update({
                     'MgCa': MgCa_data[index], 
                     'CaveCalc MgCa': MgCa_spel,
-                    'MgCa residual': MgCa_data[index] -  MgCa_spel,
+                    'MgCa residual': MgCa_spel - MgCa_data[index],
                 })
             
                if dcp_data: 
@@ -793,7 +890,7 @@ class PostProcessor(object):
                    all_all_records.update({
                     'DCP': dcp_val, 
                     'CaveCalc DCP': dcp_spel,
-                    'DCP residual': dcp_data[index] -  dcp_spel if dcp_spel is not None and dcp_val is not None else None, 
+                    'DCP residual': dcp_spel - dcp_data[index] if dcp_spel is not None and dcp_val is not None else None, 
                 }) 
             
                if d44Ca_data: 
@@ -801,7 +898,7 @@ class PostProcessor(object):
                    all_all_records.update({ 
                        'd44Ca': d44Ca_val, 
                        'CaveCalc d44Ca': d44Ca_spel, 
-                       'd44Ca residual': d44Ca_val - d44Ca_spel if d44Ca_spel is not None and d44Ca_val is not None else None,
+                       'd44Ca residual': d44Ca_spel - d44Ca_val if d44Ca_spel is not None and d44Ca_val is not None else None,
                })
 
                    
@@ -809,21 +906,21 @@ class PostProcessor(object):
                    all_all_records.update({
                     'SrCa': SrCa_data[index], 
                     'CaveCalc SrCa': SrCa_spel,
-                    'SrCa residual': SrCa_data[index] -  SrCa_spel,
+                    'SrCa residual': SrCa_spel - SrCa_data[index],
                 })
             
                if BaCa_data: 
                    all_all_records.update({
                     'BaCa': BaCa_data[index], 
                     'CaveCalc BaCa': BaCa_spel,
-                    'BaCa residual': BaCa_data[index] -  BaCa_spel, 
+                    'BaCa residual': BaCa_spel - BaCa_data[index], 
                 })
             
                if UCa_data: 
                    all_all_records.update({
                     'UCa': UCa_data[index], 
                     'CaveCalc UCa': UCa_spel,
-                    'UCa residual': UCa_data[index] -  UCa_spel,
+                    'UCa residual': UCa_spel - UCa_data[index],
                 })
                    
                filtered_settings = {key: self.s.settings[key] for key in desired_keys if key in self.s.settings} 
