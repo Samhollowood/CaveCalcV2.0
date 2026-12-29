@@ -72,8 +72,9 @@ def py2tk(dict):
         elif dict[k] is not None:
             out[k] = StringVar()
             out[k].set(dict[k])
-        else:
-            out[k] = None
+        else:   # default is None (e.g. D_MgCa): show an empty, editable box
+            out[k] = StringVar()
+            out[k].set('')
     return out
     
 def _parse_value_input(string, allow=[]):
@@ -128,6 +129,8 @@ def tk2py(dict, parse=False):
         elif type(dict[k].get()) is str:
             if parse:
                 a[k] = _parse_value_input(dict[k].get())
+                if a[k] == []:  # box left blank: use the default value
+                    a[k] = None
             else:
                 a[k] = dict[k].get()
         else:
