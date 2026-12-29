@@ -500,7 +500,7 @@ class CCInputGUI(object):
                 'cave_pCO2': 'Sets the concentration of cave air CO2. Alters the amount of degassing and prior carbonate precipitation. Impacts d13C, d44Ca and X/Ca', 
                 'gas_volume': 'Sets the conditions of bedrock dissolution. More open-system conditions is given by a higher gas volume. Impacts DCP and d13C', 
                 'temperature': 'Alters temperature of the cave environment. Impacts fractionation factors of d18O, d13C, and partitioninng coefficients of X/Ca ', 
-                'atm_d18O': 'Sets the rainfall (‰, SMOW) value infilitrating into the karst. Impacts d18O',
+                'atm_d18O': 'Sets the rainfall d18O infiltrating into the karst. Model CaCO3 d18O is given on the same scale you enter here. For the CDA, enter VPDB to match your measured data. Impacts d18O',
                 
                 #Other
                 'atm_O2': 'Sets the atmospheric O2 (given as a decimal fraction)',
@@ -530,7 +530,7 @@ class CCInputGUI(object):
                 'bedrock_UCa':  'Alters the amount of U provided by the bedrock. Impacts U/Ca',
                 'bedrock_d44Ca':  'Alters the d44Ca of the bedrock. Impacts d44Ca',
                 'bedrock_d13C':  'Alters the d13C of the bedrock. Impacts d13C',
-                'bedrock_d18O':  'Alters the d18O of the bedrock. Impacts d18O',
+                'bedrock_d18O':  'Alters the d18O of the bedrock. Use the same scale as rainfall d18O. Impacts d18O',
                 
                 
             
@@ -595,9 +595,8 @@ class CCInputGUI(object):
                                         vpdb_values.append(str(round(vpdb, 4)))   
                                         messagebox.showinfo( 
                                             "VSMOW → VPDB preview",
-                                            "For reference only — this does NOT change the model input. "
-                                            "atm_d18O must remain in VSMOW for CaveCalc to interpret it "
-                                            "correctly.\n\n" f"VPDB equivalent: {' '.join(vpdb_values)}") 
+                                            "This does NOT change the model input. For the CDA, enter the "
+                                            "VPDB value yourself.\n\n" f"VPDB equivalent: {' '.join(vpdb_values)}") 
                             except ValueError:  
                                 messagebox.showerror("Conversion Error", "Please enter valid δ¹⁸O value(s), separated by commas.")  
                                 Button(frame, text="Preview as VPDB", command=preview_vpdb).grid(row=i, column=2, sticky=W)
