@@ -23,7 +23,7 @@ import cavecalc.analyse as cca
 'STEP 1: Define the settings'        
 s =  {#Atmospheric  Gas End-member  
       'atm_O2': 0.21,   #DEFAULT | atmospheric O2 (%) 
-      'atm_d18O': -10,  #DEFAULT | Rainfall d18O (‰,SVMOW)
+      'atm_d18O': -10,  #DEFAULT | Rainfall d18O (‰). CaCO3 d18O is given on the same scale. Use VPDB for the CDA
       'atm_pCO2': 270,  #DEFAULT | atmospheric pCO2 (ppmv)
       'atm_d13C': -7,   #DEFAULT | atmospheric CO2 d13C (‰,VPDB)
       'atm_R14C': 100,  #DEFAULT | atmospheric CO2 R14C (pmc)
@@ -55,7 +55,7 @@ s =  {#Atmospheric  Gas End-member
       'bedrock_SrCa':         0,            #DEFAULT | bedrock Sr/Ca (mmol/mol)
       'bedrock_UCa':          0,            #DEFAULT | bedrock U/Ca (mmol/mol)
       'bedrock_d13C':         0,            #DEFAULT | bedrock d13C (‰, VPDB)
-      'bedrock_d18O':         0,            #DEFAULT | bedrock d18O (‰, VSMOW)
+      'bedrock_d18O':         0,            #DEFAULT | bedrock d18O (‰, same scale as rainfall d18O)
       'bedrock_d44Ca':        0,            #DEFAULT | Bedrock d44Ca (‰, SRM 915a)
       'bedrock_mineral':      'Calcite',  #DEFAULT |  Bedrock mineralogy ('Calcite','Dolomite', or 'Aragonite)
 
@@ -65,7 +65,7 @@ s =  {#Atmospheric  Gas End-member
       # Bedrock Dissolution Conditions
       'bedrock':              10,   #DEFAULT | moles bedrock (defaults to excess)
       'bedrock_pyrite':       0,	        #DEFAULT | moles of pyrite present during bedrock dissolution
-      'gas_volume':		      250,	#DEFAULT  Volume of soil gas present during bedrock dissolution (L/kg water)
+      'gas_volume':		      250,	#Default is 10 | Volume of soil gas present during bedrock dissolution (L/kg water)
       'reprecip':             False,    # Allow calcite re-precipitation during bedrock dissolution
       
       # Cave Air | default kinetics mode doesn't involve cave air equilibriation 
