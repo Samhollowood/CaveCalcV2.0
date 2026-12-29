@@ -71,10 +71,11 @@ def configure_linux(iphreeqc_path: Path):
     phreeqc3 = iphreeqc_path / 'phreeqc3'
     if not phreeqc3.exists():
         raise FileNotFoundError(f"phreeqc3 directory missing at {phreeqc3}")
-    # more flexible pattern than strict regex
-    so_candidates = [p for p in phreeqc3.iterdir() if p.name.startswith('libiphreeqc')]
+    # only accept Linux libraries (.so): the folder also holds Mac .dylib files
+    so_candidates = sorted(p for p in phreeqc3.iterdir()
+                           if p.name.startswith('libiphreeqc') and p.suffix == '.so')
     if not so_candidates:
-        raise FileNotFoundError(f"No libiphreeqc-* files found in {phreeqc3}; found: {[p.name for p in phreeqc3.iterdir()]}")
+        raise FileNotFoundError(f"No libiphreeqc-*.so files found in {phreeqc3}; found: {[p.name for p in phreeqc3.iterdir()]}")
     chosen = so_candidates[0]
     # target name you expect; adjust if your phreeqpy version uses a different soname
     target = iphreeqc_path / 'libiphreeqc.so.0.0.0'
