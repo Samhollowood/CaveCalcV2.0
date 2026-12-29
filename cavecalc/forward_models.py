@@ -203,7 +203,22 @@ class ForwardModels(object):
 
             
         
-        self._check_previous_saves(**kwargs)
+        # CDA: check the measured data and output folder before running models
+        cda_ready = True
+        for setting in self.input:
+            user_filepath = setting.get('user_filepath')
+            if user_filepath:
+                # use the full path, as models run from inside output_dir
+                setting.set(user_filepath=os.path.abspath(user_filepath))
+        paths = {setting.get('user_filepath') for setting in self.input} - {'', None}
+        if len(paths) > 1:
+            raise ValueError("CDA: use one measured data file per output folder.")
+        for path in paths:
+            cda_ready = ccu.prepare_CDA(path, self.output_dir)
+        
+        # Saved models are only re-used if their CDA results are saved too
+        if cda_ready:
+            self._check_previous_saves(**kwargs)
         ret_dir = os.getcwd()
         print("Models to run:\t%s" % len(self.input))
         
