@@ -1247,8 +1247,8 @@ Log_alpha_18O_CO2(aq)/H2O(l)            # 1000ln(alpha(25C)) = 40.5
     -ln_alpha1000   12.12  0   0   0   2.52e6
 
 Log_alpha_13C_CO2(aq)/CO2(g)             # 1000ln(alpha(25C))  -1.43
-    # Zheng et al. (1995)
-    -ln_alpha1000   0.028435 -0.0049
+    # Zhang et al. (1995): e = -0.0049 T(C) - 1.31, converted to 1000ln(alpha)
+    -ln_alpha1000   0.02952 -0.00491
 
 Log_alpha_14C_CO2(aq)/CO2(g)
     -add_logk       Log_alpha_13C_CO2(aq)/CO2(g)    2
@@ -1268,9 +1268,11 @@ Log_alpha_18O_HCO3-/H2O(l)              # 1000ln(alpha(25C)) = 31.0
     # Beck et al. (2005)
     -ln_alpha1000   1.89   0   0   0   2.59e6
 
-Log_alpha_13C_HCO3-/CO2(g)              # 1000ln(alpha(25C)) = 7.93
-    # Zheng et al. (1995)
-    -ln_alpha1000   41.95  -0.114
+Log_alpha_13C_HCO3-/CO2(g)              # 1000ln(alpha(25C)) = 7.90
+    # Zhang et al. (1995): e = -0.1141 T(C) + 10.78, converted to 1000ln(alpha)
+    # Note: the abstract of that paper gives the slope as 0.141 (apparently a
+    # misprint). CaveCalc version 1 used that slope (48.98 -0.14)
+    -ln_alpha1000   41.603  -0.11305
 
 Log_alpha_13C_HCO3-/CO2(aq)             # 1000ln(alpha(25C)) = 8.67
     -add_logk       Log_alpha_13C_HCO3-/CO2(g)      1
@@ -1291,7 +1293,7 @@ Log_alpha_18O_CO3-2/H2O(l)         # 1000ln(alpha(25C)) = 24.2
     -ln_alpha1000   -2.7    0   0   0   2.39e6
 
 Log_alpha_13C_CO3-2/CO2(g)             # 1000ln(alpha(25C)) = 5.91
-     # Zheng et al. (1995)
+     # Zhang et al. (1995)
      -ln_alpha1000   21.32  -0.0517
 
 Log_alpha_13C_CO3-2/CO2(aq)
