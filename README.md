@@ -10,6 +10,8 @@ It can also work the other way round. The **Carbonate Data Analyser (CDA)** comp
 
 You can use it through a window with boxes and buttons (the GUI), or with short Python scripts. You don't need to know how to program to use the GUI.
 
+**New to CaveCalc? Read the [user manual (PDF)](CaveCalcV2_0_Manual.pdf).** It covers everything on this page in more detail, with figures and worked examples.
+
 CaveCalcV2.0 builds on the original [CaveCalc](https://github.com/Rob-Owen/cavecalc) by Robert Owen (Owen et al., 2018). Version 2 and the CDA are under active development, so the code may be more prone to errors than a stable release. Please get in touch with anything you find.
 
 ## Contents
@@ -188,7 +190,7 @@ Things to know:
 - **Step size:** `co2_decrement` is the fraction of dissolved CO2 removed at each step (default 0.5). Smaller values, such as 0.1, give more precise d13C but take longer.
 - **Degassing style:** `kinetics_mode` changes how degassing and precipitation happen. The default is `'multi_step_degassing'`. See Owen et al. (2018) for the others. The other cave air inputs (`cave_d13C`, `cave_d18O`, `cave_R14C`, `cave_O2`, `cave_air_volume`) are only used by `'single_step_degassing'`.
 
-The full list, with defaults, is in [`cavecalc/data/defaults.py`](cavecalc/data/defaults.py). The [manual](CaveCalcV2_0_Manual.pdf) has more detail, but parts of it are older than this page.
+The full list, with defaults, is in [`cavecalc/data/defaults.py`](cavecalc/data/defaults.py). The [manual](CaveCalcV2_0_Manual.pdf) explains each one.
 
 ## Which d18O scale to use
 
@@ -465,9 +467,9 @@ To add a new input, add it to `cavecalc/data/defaults.py`, `cavecalc/data/types_
 
 If you use CaveCalcV2.0, please cite it. *(Citation details will be added on publication.)* Please also cite the original model:
 
-- Owen, R., Day, C.C. and Hu, C.-Y. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122.
+- Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122.
 
-Questions and suggestions are welcome. Open an [issue](https://github.com/Samhollowood/CaveCalcV2.0/issues) or [email Samuel Hollowood](mailto:samuel.hollowood@earth.ox.ac.uk).
+Questions and suggestions are welcome. Open an [issue](https://github.com/Samhollowood/CaveCalcV2.0/issues) or [email Samuel Hollowood](mailto:samuel.hollowood@earth.ox.ac.uk). If you can't reach that address, use [hollowood16@gmail.com](mailto:hollowood16@gmail.com).
 
 CaveCalcV2.0 is released under the [MIT licence](LICENSE).
 

@@ -1,26 +1,15 @@
+"""Opens the CaveCalc window. Run with: python cc_input_gui.py"""
+
 try:
     import tkinter as tk
-    from cavecalc.gui.gui import CCInputGUI
-    tkinter_available = True
 except ImportError:
-    tkinter_available = False
-    import streamlit as st
-    from cavecalc.gui.gui_web import CCInputStreamlit  # Adjust this import for your Streamlit GUI
+    raise SystemExit("CaveCalc's window needs tkinter, which is missing.\n"
+                     "On Linux, run: sudo apt install python3-tk\n"
+                     "Anaconda already includes it.")
 
-def run_tkinter():
-    """Run Tkinter GUI."""
+from cavecalc.gui.gui import CCInputGUI
+
+if __name__ == '__main__':
     root = tk.Tk()
     app = CCInputGUI(root)
     root.mainloop()
-
-def run_streamlit():
-    """Run Streamlit GUI."""
-    st.title('Cavecalc Streamlit GUI')
-    app = StreamlitCCInputGUI()
-    app.show_gui()  # Replace this with your Streamlit logic (similar to how you did for PlottingWindow)
-
-if __name__ == '__main__':
-    if tkinter_available:
-        run_tkinter()
-    else:
-        run_streamlit()

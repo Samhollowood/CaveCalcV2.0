@@ -1,0 +1,17 @@
+# Made by Python and by "pip install ."
+__pycache__/
+*.pyc
+build/
+*.egg-info/
+
+# Made by macOS
+.DS_Store
+
+# Made by LaTeX
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

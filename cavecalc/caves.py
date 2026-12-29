@@ -1571,10 +1571,10 @@ class Simulator(object):
                                    os.path.join(phreeqpy_path, f_name))
                 except:
                     phreeqpy_path = os.path.dirname(phreeqc_mod.__file__)             
-                    e = "\nPhreeqpy failed to find the neccessary file " + \
-                    "for your system (.dll/.dylib/.so). Follow instructions " + \
-                    "on the phreeqpy website to compile an appropriate " + \
-                    "library file and copy it to:\n%s" % os.path.join(
+                    e = "\nOn Windows and Linux, run this from the " + \
+                    "CaveCalcV2.0 folder, then try again:\n" + \
+                    "    python cavecalc/configure_phreeqpy.py\n" + \
+                    "The file needed for your system is:\n    %s" % os.path.join(
                     phreeqpy_path, f_name)
                     raise Exception("IPhreeqc failed to load." + e)
                     

@@ -1270,7 +1270,7 @@ Log_alpha_13C_HCO3-/CO2(g)              # 1000ln(alpha(25C)) = 7.90
     # misprint). CaveCalc version 1 used that slope (48.98 -0.14)
     -ln_alpha1000   41.603  -0.11305
 
-Log_alpha_13C_HCO3-/CO2(aq)             # 1000ln(alpha(25C)) = 8.67
+Log_alpha_13C_HCO3-/CO2(aq)             # 1000ln(alpha(25C)) = 9.33
     -add_logk       Log_alpha_13C_HCO3-/CO2(g)      1
     -add_logk       Log_alpha_13C_CO2(aq)/CO2(g)   -1
 

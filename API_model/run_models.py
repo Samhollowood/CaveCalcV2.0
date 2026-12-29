@@ -3,7 +3,8 @@
 """
 Created on Fri Aug 23 14:55:49 2024
 
-@author: samhollowood - please contact samuel.hollowood@bnc.ox.ac.uk for any questions
+@author: samhollowood - please contact samuel.hollowood@earth.ox.ac.uk
+(or hollowood16@gmail.com if you can't reach that address) for any questions
 
 This code is used to provide a user with an easy way to run models 
 as part as a .py script. This produces a .csv output of each model.
@@ -83,13 +84,13 @@ s =  {#Atmospheric  Gas End-member
 
       #Scripting Options
       'co2_decrement':        0.5,    #DEFAULT | Fraction of CO2(aq) removed on each degassing step
-      'calcite_sat_limit':    1,      #DEFAULT | Only used if kinetics_mode = 'ss'. CaCO3 only precipitates when saturation index exceeds this value. 
+      'calcite_sat_limit':    1,      #DEFAULT | Only used if kinetics_mode = 'allow_supersaturation'. CaCO3 only precipitates when saturation index exceeds this value. 
 
       #Output directory 
       'out_dir': './run_models_output/',
      }
 
-# Run model and EventaAnalyser
+# Run models
 model = ForwardModels(settings=s, output_dir= s['out_dir'])
 model.run_models()
 model.save()

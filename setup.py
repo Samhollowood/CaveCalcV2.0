@@ -30,7 +30,7 @@ setup(
     name='cavecalc',
     description='Cave Geochemical Modelling',
     author='Samuel Hollowood',
-    author_email='samuel.hollowood@bnc.ox.ac.uk',
+    author_email='samuel.hollowood@earth.ox.ac.uk',
     url='https://www.earth.ox.ac.uk/people/samuel-hollowood',
     version='2.0',
     packages=['cavecalc', 'cavecalc.data', 'cavecalc.gui'],

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Used by Binder: sets up PHREEQC after CaveCalc is installed
+python cavecalc/configure_phreeqpy.py

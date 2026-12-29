@@ -1,8 +1,9 @@
 """The Cavecalc module provides a model for cave dripwater and carbonate
 chemistry.
 
-Author  :   Robert Owen
-email   :   robert.owen@earth.ox.ac.uk
+CaveCalcV2.0    :   Samuel Hollowood
+Original model  :   Robert Owen (Owen et al., 2018)
+Help            :   https://github.com/Samhollowood/CaveCalcV2.0/issues
 
 Package structure:
     /__init__.py
@@ -21,7 +22,9 @@ Package structure:
         /defaults.py           - default model input parameters
         /phreeqc_templates.py  - PHREEQC format strings for caves.py
         /types_and_limits.py   - Model parameter allowable values for setter.py
-        /oxotope.dat           - PHREEQC database file
+        /calcite.dat           - PHREEQC database for calcite speleothems
+        /aragonite.dat         - PHREEQC database for aragonite speleothems
+        /oxotope.dat           - older PHREEQC database, not used by default
 """
 
 import cavecalc.caves

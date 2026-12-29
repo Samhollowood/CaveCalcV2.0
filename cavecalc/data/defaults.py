@@ -65,7 +65,7 @@ precipitate_mineralogy = 'Calcite' #Speleothem mineralogy
 
 # Scripting Options
 co2_decrement =        0.5    # Fraction of CO2(aq) removed on each degassing step
-calcite_sat_limit =    1      # Only used if kinetics_mode = 'ss'. CaCO3 only precipitates when saturation index exceeds this value. 
+calcite_sat_limit =    1      # Only used if kinetics_mode = 'allow_supersaturation'. CaCO3 only precipitates when saturation index exceeds this value. 
 
 # Additional PHREEQC output
 # SELECTED_OUTPUT (model-essential outputs are set in phreeqc_templates.py)

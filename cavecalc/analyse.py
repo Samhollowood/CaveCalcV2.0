@@ -508,6 +508,7 @@ HDR_LEGEND_IN = 0.72     # legend row, directly under the title
 HDR_TOP_IN = 1.20        # first line of the annotation columns
 HDR_LINE_IN = 0.22       # line spacing within a column
 HDR_BAND_IN = 2.60       # total reserved height above the axes
+HDR_BAND_LINES = 2       # lines per column that fit in HDR_BAND_IN
 
 # Header column x positions (figure fraction, left-aligned)
 HDR_COLS = (0.10, 0.40, 0.70)
@@ -689,7 +690,7 @@ class CDAPlotter:
         return age_main, age_test
 
     def format_trace_metals(self, df_main):
-        """Return (bedrock_text, soil_text) summaries of trace metal inputs."""
+        """Return (bedrock_lines, soil_lines): one header line per input."""
         bedrock_values, soil_values = {}, {}
         col_map = {
             "d13C": ("bedrock_d13C", "soil_d13C"),
@@ -715,19 +716,22 @@ class CDAPlotter:
             "d13C": "\u03b4\u00b9\u00b3C",
         }
 
-        def format_text(vals):
+        def format_lines(vals):
             parts = []
             for metal, v in vals.items():
                 if len(v) == 0 or not all(x != 0 for x in v):
                     continue
-                joined = ", ".join(map(str, v))
+                v = sorted(v)
+                joined = ", ".join(f"{x:g}" for x in v)
+                if len(joined) > 36:    # too wide for the header column
+                    joined = f"{v[0]:g} to {v[-1]:g}"
                 if metal in isotope_labels:
                     parts.append(f"{isotope_labels[metal]}: {joined} \u2030")
                 else:
                     parts.append(f"{metal}/Ca: {joined}")
-            return ", ".join(parts)
+            return parts
 
-        return format_text(bedrock_values), format_text(soil_values)
+        return format_lines(bedrock_values), format_lines(soil_values)
 
     # -------------------------------------------------------------------------
     # SHARED PANEL DRAWING
@@ -837,8 +841,12 @@ class CDAPlotter:
     # FIGURE FURNITURE
     # -------------------------------------------------------------------------
 
-    def add_figure_elements(self, fig, title, color, legend_elements=None):
-        """Add common figure elements (title, legend, border, watermark)."""
+    def add_figure_elements(self, fig, title, color, legend_elements=None,
+                            band_in=HDR_BAND_IN):
+        """Add common figure elements (title, legend, border, watermark).
+
+        band_in: height reserved above the axes, from header_band().
+        """
         fig_w = fig.get_figwidth()
         fig_h = fig.get_figheight()
 
@@ -848,7 +856,7 @@ class CDAPlotter:
         fig.subplots_adjust(
             left=MARGIN_LEFT_IN / fig_w,
             right=1.0 - MARGIN_RIGHT_IN / fig_w,
-            top=1.0 - HDR_BAND_IN / fig_h,
+            top=1.0 - band_in / fig_h,
             bottom=MARGIN_BOTTOM_IN / fig_h,
             hspace=0.62, wspace=0.30,
         )
@@ -903,10 +911,12 @@ class CDAPlotter:
             for i in range(0, len(missing), 4)
         ]
 
-    def add_input_annotations(self, fig, input_ranges_df, bedrock_text,
-                              soil_text, mode="standard"):
+    def header_columns(self, input_ranges_df, bedrock_lines, soil_lines,
+                       mode="standard"):
         """
-        Add input parameter annotations as three tidy header columns.
+        Collect the input parameter annotations as three header columns.
+
+        Returns a list of (title, lines) for add_input_annotations().
 
         mode:
             'standard' - soil inputs | miscellaneous inputs | missing proxies
@@ -925,7 +935,7 @@ class CDAPlotter:
         # --- Column 1 ---
         if mode == "flowpath":
             col1_title = "Bedrock inputs"
-            col1_lines = [v.strip() for v in bedrock_text.split(",") if v.strip()]
+            col1_lines = list(bedrock_lines)
             gas_line = _range_line("gas_volume", "gas-to-water ratio (L/kg)")
             if gas_line:
                 col1_lines.append(gas_line)
@@ -938,22 +948,37 @@ class CDAPlotter:
                     "\u03b4\u00b9\u00b3C$_{soil-CO_2}$ (\u2030)",
                 ),
             ]
-            col1_lines += [v.strip() for v in soil_text.split(",") if v.strip()]
-
-        _draw_header_column(fig, HDR_COLS[0], col1_title, col1_lines)
+            col1_lines += soil_lines
 
         # --- Column 2: miscellaneous inputs ---
         misc_lines = [
             _range_line("temperature", "T (\u00b0C)"),
             _range_line("cave_pCO2", "cave air pCO\u2082 (ppmv)"),
         ]
-        _draw_header_column(fig, HDR_COLS[1], "Miscellaneous inputs", misc_lines)
 
         # --- Column 3: measurements not supplied ---
-        _draw_header_column(
-            fig, HDR_COLS[2], "Measurements not supplied",
-            self._missing_proxy_lines(),
-        )
+        columns = [
+            (col1_title, col1_lines),
+            ("Miscellaneous inputs", misc_lines),
+            ("Measurements not supplied", self._missing_proxy_lines()),
+        ]
+        return [(t, [ln for ln in lines if ln]) for t, lines in columns]
+
+    @staticmethod
+    def header_band(columns):
+        """Height (inches) to reserve above the axes for these columns.
+
+        HDR_BAND_IN has room for HDR_BAND_LINES lines. Longer columns add to
+        the height, so that the header never overlaps the panels.
+        """
+        longest = max(len(lines) for _, lines in columns)
+        return HDR_BAND_IN + max(0, longest - HDR_BAND_LINES) * HDR_LINE_IN
+
+    @staticmethod
+    def add_input_annotations(fig, columns):
+        """Draw the columns made by header_columns()."""
+        for x, (title, lines) in zip(HDR_COLS, columns):
+            _draw_header_column(fig, x, title, lines)
 
     # -------------------------------------------------------------------------
     # PLOT 1: CO2 PROCESSES
@@ -985,7 +1010,11 @@ class CDAPlotter:
             "measured speleothem data",
         ]
 
-        fig, axs = plt.subplots(2, 2, figsize=(12, 2 * 2.9 + HDR_BAND_IN + MARGIN_BOTTOM_IN))
+        columns = self.header_columns(
+            data["input_ranges"], *self.format_trace_metals(df_main)
+        )
+        band_in = self.header_band(columns)
+        fig, axs = plt.subplots(2, 2, figsize=(12, 2 * 2.9 + band_in + MARGIN_BOTTOM_IN))
         axs = axs.flatten()
         pending_annotations = []
 
@@ -1018,17 +1047,14 @@ class CDAPlotter:
             "ncol": 2,
         }
         self.add_figure_elements(fig, "CO\u2082 Processes", "firebrick",
-                                 legend_elements)
+                                 legend_elements, band_in)
 
         # Annotate now that the axes have their final width, so the
         # subtitles wrap against the real panel size.
         for ax, letter, subtitle in pending_annotations:
             self.add_subplot_annotations(ax, letter, subtitle)
 
-        bedrock_text, soil_text = self.format_trace_metals(df_main)
-        self.add_input_annotations(
-            fig, data["input_ranges"], bedrock_text, soil_text
-        )
+        self.add_input_annotations(fig, columns)
 
         return fig
 
@@ -1054,7 +1080,12 @@ class CDAPlotter:
             "f_ca": "f$_{Ca}$",
         }
 
-        fig, axs = plt.subplots(1, 2, figsize=(12, 2.9 + HDR_BAND_IN + MARGIN_BOTTOM_IN))
+        columns = self.header_columns(
+            data["input_ranges"], *self.format_trace_metals(df_main),
+            mode="flowpath",
+        )
+        band_in = self.header_band(columns)
+        fig, axs = plt.subplots(1, 2, figsize=(12, 2.9 + band_in + MARGIN_BOTTOM_IN))
         axs = np.atleast_1d(axs).flatten()
         pending_annotations = []
 
@@ -1085,16 +1116,12 @@ class CDAPlotter:
             "ncol": 2,
         }
         self.add_figure_elements(fig, "Flow Path Controls", "steelblue",
-                                 legend_elements)
+                                 legend_elements, band_in)
 
         for ax, letter, subtitle in pending_annotations:
             self.add_subplot_annotations(ax, letter, subtitle)
 
-        bedrock_text, soil_text = self.format_trace_metals(df_main)
-        self.add_input_annotations(
-            fig, data["input_ranges"], bedrock_text, soil_text,
-            mode="flowpath",
-        )
+        self.add_input_annotations(fig, columns)
 
         # NOTE: the previous version returned None here whenever every proxy
         # was supplied, because of a bare `return` in the annotation block.
@@ -1116,9 +1143,13 @@ class CDAPlotter:
         num_plots = len(self.column_mapping)
         num_rows = int(np.ceil(num_plots / 2))
 
+        columns = self.header_columns(
+            data["input_ranges"], *self.format_trace_metals(df_main)
+        )
+        band_in = self.header_band(columns)
         fig, axs = plt.subplots(
             num_rows, 2,
-            figsize=(13, 2.6 * num_rows + HDR_BAND_IN + MARGIN_BOTTOM_IN),
+            figsize=(13, 2.6 * num_rows + band_in + MARGIN_BOTTOM_IN),
         )
         axs = np.atleast_1d(axs).flatten()
 
@@ -1265,13 +1296,10 @@ class CDAPlotter:
             "ncol": 4,
         }
         self.add_figure_elements(
-            fig, "Model-Data comparison", "0.25", legend_elements
+            fig, "Model-Data comparison", "0.25", legend_elements, band_in
         )
 
-        bedrock_text, soil_text = self.format_trace_metals(df_main)
-        self.add_input_annotations(
-            fig, data["input_ranges"], bedrock_text, soil_text
-        )
+        self.add_input_annotations(fig, columns)
 
         return fig
 

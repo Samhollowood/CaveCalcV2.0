@@ -1,0 +1,1527 @@
+% CaveCalcV2.0 user manual
+% Compile with pdfLaTeX (three runs, or use latexmk / Overleaf).
+% The figures are in the "figures" folder next to this file.
+\documentclass[11pt,a4paper]{article}
+
+% ---------- page and fonts ----------
+\usepackage[a4paper,margin=2.4cm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{lmodern}
+\usepackage{charter}
+\usepackage[scaled=0.90]{helvet}
+\usepackage{microtype}
+\usepackage[british]{babel}
+\usepackage{amsmath}
+\usepackage[version=4]{mhchem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs,array,longtable,tabularx}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont={bf,sf},skip=6pt]{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[most]{tcolorbox}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% ---------- colours ----------
+\definecolor{cave}{HTML}{17405C}
+\definecolor{cavelight}{HTML}{EAF1F5}
+\definecolor{accent}{HTML}{1B64BE}
+\definecolor{tipc}{HTML}{0B7A62}
+\definecolor{warnc}{HTML}{B4500F}
+\definecolor{soilc}{HTML}{E9DCCB}
+\definecolor{rockc}{HTML}{E4E4E0}
+\definecolor{airc}{HTML}{DCE9F2}
+\definecolor{greytext}{HTML}{5A5A5A}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,
+  pdftitle={CaveCalcV2.0 User Manual},pdfauthor={Samuel J. Hollowood},
+  pdfsubject={Modelling dripwater and speleothem chemistry}}
+
+% ---------- headings ----------
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{cave}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{cave}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{cave}}{}{0em}{}
+\titlespacing*{\section}{0pt}{26pt}{10pt}
+\titlespacing*{\subsection}{0pt}{16pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{11pt}{3pt}
+\newcommand{\sectionbreak}{\needspace{10\baselineskip}}
+\newcommand{\subsectionbreak}{\needspace{7\baselineskip}}
+\renewcommand{\cfttoctitlefont}{\sffamily\bfseries\LARGE\color{cave}}
+\renewcommand{\cftsecfont}{\sffamily\bfseries}
+\renewcommand{\cftsecpagefont}{\sffamily\bfseries}
+\setlength{\cftbeforesecskip}{7pt}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{greytext}CaveCalcV2.0 user manual}
+\fancyhead[R]{\sffamily\small\color{greytext}\nouppercase{\leftmark}}
+\fancyfoot[C]{\sffamily\small\color{greytext}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\setlist{itemsep=3pt,parsep=0pt,topsep=3pt,leftmargin=1.5em}
+\emergencystretch=1.5em
+\raggedbottom
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+
+% ---------- shorthand ----------
+\newcommand{\dC}{\texorpdfstring{$\delta^{13}$C}{d13C}}
+\newcommand{\dO}{\texorpdfstring{$\delta^{18}$O}{d18O}}
+\newcommand{\dCa}{\texorpdfstring{$\delta^{44}$Ca}{d44Ca}}
+\newcommand{\pco}{\texorpdfstring{$p$\ce{CO2}}{pCO2}}
+\newcommand{\fca}{\texorpdfstring{$f_{\mathrm{Ca}}$}{fCa}}
+\newcommand{\pmil}{\,\textperthousand}
+\newcommand{\nochange}{\textcolor{greytext}{$\cdot$}}
+\newcommand{\gui}[1]{\textsf{\textbf{#1}}}
+% \code{...}: names from the program, printed exactly and allowed to break after _ and /
+\ExplSyntaxOn
+\cs_generate_variant:Nn \tl_replace_all:Nnn { Nxn }
+\NewDocumentCommand{\code}{m}{
+  \group_begin:
+  \tl_set:Nx \l_tmpa_tl { \detokenize{#1} }
+  \tl_replace_all:Nxn \l_tmpa_tl { \token_to_str:N _ } { \_\allowbreak }
+  \tl_replace_all:Nxn \l_tmpa_tl { \token_to_str:N / } { /\allowbreak }
+  \tl_replace_all:Nxn \l_tmpa_tl { \token_to_str:N ' } { \textquotesingle }
+  \ttfamily \small \tl_use:N \l_tmpa_tl
+  \group_end:
+}
+\ExplSyntaxOff
+
+% ---------- code and note boxes ----------
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,upquote=true,
+  showstringspaces=false,breaklines=true,commentstyle=\color{greytext}\itshape,
+  literate={-}{{-}}1}
+\tcbset{codebox/.style={enhanced,breakable,colback=cavelight,colframe=cave!35,boxrule=0.4pt,arc=2pt,
+  left=6pt,right=6pt,top=2pt,bottom=2pt,before skip=7pt,after skip=9pt}}
+\newtcblisting{python}{codebox,breakable=false,listing only,listing options={language=Python,morekeywords={True,False}}}
+\newtcblisting{shell}{codebox,breakable=false,colback=black!4,colframe=black!25,listing only,listing options={}}
+\newtcblisting{plainbox}{codebox,breakable=false,colback=white,colframe=black!25,listing only,listing options={}}
+\newtcolorbox{tip}[1][Tip]{enhanced,colback=tipc!6,colframe=tipc!6,boxrule=0pt,arc=0pt,
+  borderline west={2.5pt}{0pt}{tipc},left=10pt,right=8pt,top=5pt,bottom=5pt,before skip=9pt,after skip=11pt,
+  before upper={\textsf{\textbf{\textcolor{tipc}{#1}}}\par\smallskip}}
+\newtcolorbox{important}[1][Important]{enhanced,colback=warnc!6,colframe=warnc!6,boxrule=0pt,arc=0pt,
+  borderline west={2.5pt}{0pt}{warnc},left=10pt,right=8pt,top=5pt,bottom=5pt,before skip=9pt,after skip=11pt,
+  before upper={\textsf{\textbf{\textcolor{warnc}{#1}}}\par\smallskip}}
+
+% ---------- tables ----------
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}p{1.32cm}}
+\newcommand{\head}[1]{\textsf{\textbf{\small #1}}}
+\newcommand{\grouprow}[1]{\addlinespace[3pt]\multicolumn{5}{@{}l}{\textsf{\textbf{\textcolor{cave}{#1}}}}\\*[1pt]}
+
+\begin{document}
+
+% ====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[cave] (current page.north west) rectangle ([yshift=-15.5cm]current page.north east);
+  % stalactites
+  \begin{scope}[shift={([yshift=-15.5cm]current page.north west)}]
+    \foreach \x/\w/\h in {0.8/0.9/1.6,2.6/0.6/0.9,4.1/1.1/2.5,6.3/0.7/1.2,8.0/0.9/1.9,10.0/1.2/3.0,12.2/0.6/1.0,13.7/1.0/2.1,15.7/0.7/1.3,17.4/1.1/2.6,19.4/0.8/1.5}
+      \fill[cave] (\x-\w/2,0.02) .. controls (\x-\w/8,-\h*0.35) and (\x-0.05,-\h*0.7) .. (\x,-\h)
+                  .. controls (\x+0.05,-\h*0.7) and (\x+\w/8,-\h*0.35) .. (\x+\w/2,0.02) -- cycle;
+    \fill[cave!55] (10.0,-3.75) circle (0.085);
+    \fill[cave!55] (4.1,-3.4) circle (0.07);
+  \end{scope}
+  \node[anchor=west,text=white,font=\sffamily\bfseries\fontsize{44}{50}\selectfont] at ([xshift=2.4cm,yshift=-6.2cm]current page.north west) {CaveCalcV2.0};
+  \node[anchor=west,text=white,font=\sffamily\fontsize{22}{26}\selectfont] at ([xshift=2.45cm,yshift=-7.9cm]current page.north west) {User manual};
+  \node[anchor=west,text=white!85!cave,font=\sffamily\large,align=left] at ([xshift=2.45cm,yshift=-9.9cm]current page.north west)
+    {Modelling the chemistry of cave dripwater and speleothems,\\[3pt] and finding the conditions that explain your measurements};
+  \node[anchor=south west,text=cave,font=\sffamily\large,align=left] at ([xshift=2.45cm,yshift=2.6cm]current page.south west)
+    {\textbf{Samuel J. Hollowood}\\[4pt] Department of Earth Sciences, University of Oxford\\[4pt] December 2026\\[10pt]
+     \normalsize\url{https://github.com/Samhollowood/CaveCalcV2.0}};
+\end{tikzpicture}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ====================================================================
+\section{Welcome}
+
+CaveCalcV2.0 models the chemistry of cave dripwater and of speleothems, which are stalagmites and other cave carbonates. You describe the soil, the bedrock and the cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
+
+It can also work the other way round. The \textbf{Carbonate Data Analyser (CDA)} compares your measured speleothem data with many model runs. It tells you which of the soil, bedrock and cave conditions you tested could explain your measurements.
+
+CaveCalcV2.0 builds on the original CaveCalc \citep{owen2018}, and uses PHREEQC \citep{parkhurst2013} to do the water chemistry.
+
+\subsection{What it calculates}
+
+\begin{itemize}
+  \item Carbon, oxygen and calcium isotopes: \dC{}, \dO{} and \dCa{}.
+  \item Trace elements: Mg/Ca, Sr/Ca, Ba/Ca and U/Ca.
+  \item Radiocarbon, given as the dead carbon proportion (DCP).
+  \item The water itself: pH, dissolved Ca and carbon, saturation indices and more.
+\end{itemize}
+
+The speleothem can be calcite or aragonite, and the bedrock can be calcite, dolomite or aragonite.
+
+\subsection{Two ways to use it}
+
+You can use the \textbf{window} (the graphical user interface, or GUI), where you fill in boxes and click buttons. No programming is needed. You can also write short \textbf{Python scripts}, which are easier to repeat, share and adapt. Both run the same model and give the same results.
+
+\subsection{Where to start}
+
+\begin{tabularx}{\textwidth}{@{}L{6.4cm}X@{}}
+\toprule
+\head{If you want to\dots} & \head{Read} \\ \midrule
+Get it running & \Cref{sec:install}, then \cref{sec:first} \\
+Understand what the model does & \Cref{sec:how} \\
+Know what an input means, or its units & \Cref{sec:inputs}, or the full list in \cref{app:settings} \\
+Find a value in the results table & \Cref{sec:outputs}, or the full list in \cref{app:outputs} \\
+Draw graphs or use the results in MATLAB & \Cref{sec:plot} \\
+Compare the model with your own data & \Cref{sec:cda} \\
+Change the fractionation factors & \Cref{sec:advanced} \\
+Fix a problem & \Cref{sec:problems} \\
+Look up a term & \Cref{sec:glossary} \\ \bottomrule
+\end{tabularx}
+
+\subsection{How this manual is written}
+
+Names that belong to the program look like this: \code{soil_pCO2}. Buttons and headings in the window look like this: \gui{Run CaveCalc only!}.
+
+Python code is in a blue box. Save it in a file ending in \code{.py} and run it.
+
+\begin{python}
+print('This is Python code')
+\end{python}
+
+Commands are in a grey box. Type them into Anaconda Prompt (Windows) or Terminal (Mac and Linux), one line at a time.
+
+\begin{shell}
+python my_model.py
+\end{shell}
+
+% ====================================================================
+\section{Installation}\label{sec:install}
+
+You need \textbf{Python 3.10 or newer}. If you don't have Python, \href{https://www.anaconda.com/download}{Anaconda} is the easiest way to get it, and it includes everything the window needs.
+
+Open \textbf{Anaconda Prompt} (Windows) or \textbf{Terminal} (Mac and Linux) and follow the steps below.
+
+\subsection{Step 1: download the code}
+
+If you have \href{https://git-scm.com/downloads}{Git}, type:
+
+\begin{shell}
+git clone https://github.com/Samhollowood/CaveCalcV2.0.git
+cd CaveCalcV2.0
+\end{shell}
+
+Without Git, go to \url{https://github.com/Samhollowood/CaveCalcV2.0}, click the green \gui{Code} button, choose \gui{Download ZIP} and unzip it. Then use \code{cd} followed by the location of the unzipped folder to move into it.
+
+\subsection{Step 2: make a separate environment (recommended)}
+
+An environment keeps CaveCalc apart from your other Python projects, so that they can't interfere with each other.
+
+\begin{shell}
+conda create -n cavecalc python=3.12
+conda activate cavecalc
+\end{shell}
+
+Type \code{conda activate cavecalc} each time you open a new window to use CaveCalc.
+
+\subsection{Step 3: install CaveCalc}
+
+The full stop at the end is part of the command. It means ``the folder I am in''.
+
+\begin{shell}
+pip install .
+\end{shell}
+
+This also installs the other packages that CaveCalc uses.
+
+\subsection{Step 4: set up PHREEQC (Windows and Linux)}
+
+PHREEQC does the water chemistry. Mac users can skip this step.
+
+\begin{shell}
+python cavecalc/configure_phreeqpy.py
+\end{shell}
+
+\subsection{Step 5: check that it works}
+
+\begin{shell}
+cd examples
+python example1.py
+\end{shell}
+
+A graph of \dC{} against Ca concentration should appear. Close it to finish.
+
+If something went wrong, see \cref{sec:problems}.
+
+\subsection{Updating to a newer version}
+
+Download the new code (\code{git pull}, or a new ZIP file). Then run \code{pip install .} again inside the folder, and use a new output folder for your next models.
+
+\begin{important}[Python keeps its own copy of CaveCalc]
+When you install CaveCalc, Python copies it. If you change or update the files in the folder, nothing changes in your models until you run \code{pip install .} again.
+\end{important}
+
+% ====================================================================
+\clearpage
+\section{Your first model}\label{sec:first}
+
+This section runs the same three models twice: once in the window and once with a script. They differ only in the amount of \ce{CO2} in the soil.
+
+\subsection{Using the window}\label{sec:gui}
+
+From the main CaveCalcV2.0 folder, type:
+
+\begin{shell}
+cd scripts
+python cc_input_gui.py
+\end{shell}
+
+A window opens with the inputs grouped under headings (\cref{fig:gui}). The way it looks depends on your computer.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.93\textwidth]{gui_open.png}
+\caption{The CaveCalc window with four headings open, filled in for the example below. Inputs in red have the most influence on the speleothem.}
+\label{fig:gui}
+\end{figure}
+
+\begin{enumerate}
+  \item Click \gui{Soil Gas End-member} to open it. Set \gui{Soil Gas d13C} to \code{-22} and \gui{Soil Gas pCO2} to \code{5000 10000 20000}. Three values with spaces between them make three models.
+  \item Under \gui{Bedrock Dissolution Conditions}, set \gui{Gas Volume} to \code{100}.
+  \item Under \gui{Cave Air}, set \gui{Cave Air pCO2} to \code{500}.
+  \item Under \gui{General}, set \gui{Temperature} to \code{15}.
+  \item Next to \gui{Output Directory}, click \gui{browse} and choose a new, empty folder for your results.
+  \item Click \gui{Run CaveCalc only!}. Progress appears in the window where you typed the command.
+\end{enumerate}
+
+Anything you leave alone keeps its default value. Hover over a name to see what the input does.
+
+\begin{tip}[Making evenly spaced values]
+Click the \gui{*} button beside a box to fill it with evenly spaced values. Give the smallest value, the largest value and the number of values you want. For example, 5000 to 20000 in 4 steps gives 5000, 10000, 15000 and 20000.
+\end{tip}
+
+\subsection{Using a script}\label{sec:script}
+
+Save this as \code{my_model.py}:
+
+\begin{python}
+from cavecalc.forward_models import ForwardModels
+
+# Only list the inputs you want to change
+settings = {
+    'soil_pCO2': [5000, 10000, 20000],   # a list runs one model per value
+    'soil_d13C': -22,
+    'gas_volume': 100,
+    'cave_pCO2': 500,
+    'temperature': 15,
+}
+
+model = ForwardModels(settings=settings, output_dir='my_first_results')
+model.run_models()
+model.save()
+\end{python}
+
+Then run it:
+
+\begin{shell}
+python my_model.py
+\end{shell}
+
+The results go into a folder called \code{my_first_results}, beside your script.
+
+\begin{tip}[Scripts to copy]
+The \code{API_model} folder has two scripts you can copy and edit: \code{run_models.py}, which lists most of the inputs, and \code{run_CDA.py} for the CDA.
+\end{tip}
+
+\subsection{What you should see}
+
+Open \code{settings_results.csv} in Excel. It has 103 rows, because each row is one \emph{step} of one model. Look at these columns, which are towards the right:
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\head{First calcite}} & \multicolumn{2}{c}{\head{Last calcite}} \\ \cmidrule(lr){2-3}\cmidrule(l){4-5}
+\head{Soil \pco} & \code{f_ca} & \code{d13C_Calcite} & \code{f_ca} & \code{d13C_Calcite} \\ \midrule
+5000 & 0.95 & $-11.5$ & 0.45 & $-7.8$ \\
+10000 & 0.93 & $-11.5$ & 0.35 & $-6.7$ \\
+20000 & 0.90 & $-11.4$ & 0.27 & $-5.6$ \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\code{f_ca} is the fraction of the dissolved Ca still in the water. It starts at 1 and falls as calcite forms. As it falls, the \dC{} of the calcite rises, because the escaping \ce{CO2} takes more of the light carbon with it.
+
+The three models start with almost the same calcite. The one with the most soil \ce{CO2} ends with the highest \dC{}, because its water had more \ce{CO2} to lose before reaching the cave value of 500 ppmv. \Cref{fig:first} shows this as a graph.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.74\textwidth]{first_plot.pdf}
+\caption{The first example, drawn by CaveCalc. Each line is one model. The water starts on the right and moves to the left as it loses Ca. The code is in \cref{sec:plotscript}.}
+\label{fig:first}
+\end{figure}
+
+\subsection{Running many models}\label{sec:many}
+
+If you give a list for more than one input, CaveCalc runs \textbf{every combination}. Three values of \code{soil_pCO2} and four of \code{gas_volume} make $3\times4=12$ models. Each model takes one or two seconds, so start small and add values as you need them.
+
+To save time with many models, you can run several at once. This needs the \code{if __name__} line shown here, and it doesn't work with the CDA.
+
+\begin{python}
+from cavecalc.forward_models import ForwardModels
+
+if __name__ == '__main__':
+    settings = {'temperature': [5, 10, 15, 20]}
+    model = ForwardModels(settings=settings, output_dir='my_parallel_results')
+    model.run_models(mode='Parallel')
+    model.save()
+\end{python}
+
+% ====================================================================
+\section{How the model works}\label{sec:how}
+
+Each model follows one parcel of water from the soil to the cave (\cref{fig:steps}).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[font=\small,
+  lab/.style={anchor=north west,align=left,text width=6.7cm},
+  inp/.style={anchor=north west,align=left,text width=3.9cm,font=\footnotesize},
+  drop/.style={-{Stealth[length=3mm]},line width=1.4pt,color=accent}]
+  \fill[soilc] (0,0) rectangle (15.6,-2.1);
+  \fill[rockc] (0,-2.1) rectangle (15.6,-4.2);
+  \fill[airc] (0,-4.2) rectangle (15.6,-8.25);
+  \draw[drop] (0.95,0.75) -- (0.95,-0.35);
+  \draw[drop] (0.95,-1.45) -- (0.95,-2.5);
+  \draw[drop] (0.95,-3.55) -- (0.95,-4.6);
+  \node[anchor=west,color=greytext] at (1.25,0.5) {Rain, with the \dO{} you give in \code{atm_d18O}};
+  \foreach \y/\n in {-0.9/1,-3.0/2,-5.05/3,-7.0/4}
+    \node[circle,fill=cave,text=white,font=\sffamily\bfseries\small,inner sep=2.5pt] (n\n) at (0.95,\y) {\n};
+  \node[lab] at (1.7,-0.3) {\textsf{\textbf{Soil}}\\ The water takes up \ce{CO2} from the soil gas and becomes acidic.};
+  \node[lab] at (1.7,-2.4) {\textsf{\textbf{Bedrock}}\\ The water dissolves bedrock until it is saturated and can dissolve no more.};
+  \node[lab] at (1.7,-4.5) {\textsf{\textbf{Degassing}}\\ The water meets air with less \ce{CO2}, so it loses a little of its own.};
+  \node[lab] at (1.7,-6.4) {\textsf{\textbf{Carbonate forms}}\\ Losing \ce{CO2} makes the water oversaturated, so calcite or aragonite forms.};
+  \node[inp] at (10.9,-0.3) {\textcolor{greytext}{Main inputs}\\ \code{soil_pCO2}\\ \code{soil_d13C}, \code{soil_R14C}};
+  \node[inp] at (10.9,-2.4) {\textcolor{greytext}{Main inputs}\\ \code{gas_volume}\\ all of the \code{bedrock_} inputs};
+  \node[inp] at (10.9,-4.5) {\textcolor{greytext}{Main inputs}\\ \code{cave_pCO2}\\ \code{co2_decrement}};
+  \node[inp] at (10.9,-6.4) {\textcolor{greytext}{Main inputs}\\ \code{temperature}\\ \code{precipitate_mineralogy}};
+  \draw[drop] (n3) -- (n4);
+  \draw[drop] (n4.west) to[out=170,in=190] node[left=-2pt,font=\footnotesize\sffamily,color=cave,rotate=90,anchor=south]{repeat} (n3.west);
+\end{tikzpicture}
+\caption{The four stages of a model. Stages 3 and 4 repeat until the water reaches the \ce{CO2} level of the cave air.}
+\label{fig:steps}
+\end{figure}
+
+\subsection{Dissolving the bedrock}
+
+Soil \ce{CO2} makes the water acidic, which lets it dissolve carbonate bedrock:
+
+\begin{equation*}
+\ce{CaCO3 + CO2 + H2O <=> Ca^2+ + 2HCO3-}
+\end{equation*}
+
+About half of the dissolved carbon would come from the soil and half from the rock if nothing else happened. In practice the water can also exchange carbon with the soil gas while the rock dissolves. The input \code{gas_volume} sets how much gas is there to exchange with.
+
+\begin{itemize}
+  \item \textbf{Closed system} (\code{gas_volume} of 0): the water is cut off from the soil gas. The bedrock leaves a strong mark on \dC{} and DCP. The \ce{CO2} is also used up as the rock dissolves, so less rock dissolves in total.
+  \item \textbf{Open system} (a high \code{gas_volume}, such as 500): the water keeps exchanging with the soil gas. Its carbon ends up looking like the soil, and DCP is close to 0.
+\end{itemize}
+
+\subsection{Degassing and carbonate}
+
+When the water reaches air with less \ce{CO2}, the reaction above runs backwards: \ce{CO2} escapes and carbonate forms. The model removes a small part of the dissolved \ce{CO2} at a time, then lets carbonate form until the water is back at saturation. It repeats this until the water reaches \code{cave_pCO2}.
+
+Every one of these steps is saved, so \textbf{one model gives a whole series of possible carbonates}. Early steps are carbonate that formed first. Later steps are carbonate that formed after some had already been lost along the way, in the rock above the cave or on the cave ceiling. This loss is called prior carbonate precipitation. It is measured by
+
+\begin{equation*}
+f_{\mathrm{Ca}} = \frac{\text{Ca in the water now}}{\text{Ca just after the bedrock dissolved}}
+\end{equation*}
+
+A value of 1 means that no carbonate has formed yet, and 0.6 means that 40\% of the Ca has been lost.
+
+If the water has less \ce{CO2} than the cave air, it doesn't degas and no carbonate forms. This can happen in a closed system, because dissolving the bedrock uses up the \ce{CO2}.
+
+\subsection{Isotopes and trace elements}
+
+When carbonate forms, isotopes and trace elements are shared unevenly between the water and the solid.
+
+For isotopes, the model uses a \textbf{fractionation factor}, $\alpha$, for each pair of substances. These depend on temperature, and come from published experiments (\cref{tab:frac}). The isotope values change along the flow path because each step removes \ce{CO2} and carbonate with a different composition from the water that is left.
+
+For trace elements, the model uses a \textbf{partition coefficient}, $D$:
+
+\begin{equation*}
+D_X = \frac{(X/\mathrm{Ca})_{\text{solid}}}{(X/\mathrm{Ca})_{\text{water}}}
+\end{equation*}
+
+If $D$ is below 1, the element prefers to stay in the water, so its ratio to Ca rises as carbonate forms. If $D$ is above 1, the element prefers the solid and its ratio falls. Mg, Sr, Ba and U all have $D$ below 1 in calcite. In aragonite, Sr, Ba and U have $D$ above 1 at most cave temperatures. This is why prior \emph{calcite} precipitation raises Sr/Ca but prior \emph{aragonite} precipitation lowers it (\cref{fig:effects}C).
+
+\subsection{Radiocarbon and DCP}\label{sec:dcp}
+
+Bedrock is so old that it has no radiocarbon left. The \textbf{dead carbon proportion} says how much lower the radiocarbon in the speleothem is than in the atmosphere:
+
+\begin{equation*}
+\mathrm{DCP} = \left(1 - \frac{\text{\code{R14C}}}{\text{\code{atm_R14C}}}\right) \times 100\%
+\end{equation*}
+
+The model fixes DCP once the bedrock has dissolved, and it stays the same for every later step.
+
+\subsection{Degassing modes}\label{sec:modes}
+
+The input \code{kinetics_mode} changes how degassing and carbonate formation are arranged. Most people only need the first one.
+
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}X@{}}
+\toprule
+\head{Mode} & \head{What it does} \\ \midrule
+\code{multi_step_degassing} (default) & Removes \ce{CO2} in small steps. Carbonate forms after each one, so the water stays close to saturation. \\
+\code{single_step_degassing} & The water meets a fixed volume of cave air and reaches equilibrium with it in one step. Uses all of the cave air inputs. You must set \code{cave_air_volume}, for example to 50. \\
+\code{allow_supersaturation} & Removes \ce{CO2} until the saturation index reaches \code{calcite_sat_limit}, and only then lets carbonate form. Repeats. \\
+\code{allow_supersaturation_max} & Removes all the \ce{CO2} it can first, and then lets carbonate form. Repeats if this releases more \ce{CO2}. \\
+\code{degas_only} & Degasses without forming any carbonate. \\
+\code{diss_only} & Stops after the bedrock has dissolved. \\ \bottomrule
+\end{tabularx}
+
+The last two form no carbonate, so they can't be used with the CDA. \citet{owen2018} discuss when each mode is useful.
+
+\subsection{Choosing the step size}\label{sec:stepsize}
+
+\code{co2_decrement} is the fraction of the dissolved \ce{CO2} removed at each step. Smaller steps follow the chemistry more precisely, but there are more of them. The table shows the same model (soil \ce{CO2} of 10,000 ppmv, 15\,\textdegree C) run with different step sizes.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+\code{co2_decrement} & \head{Steps} & \head{First calcite \dC} & \head{Last calcite \dC} \\ \midrule
+0.5 (default) & 33 & $-11.49$ & $-6.75$ \\
+0.25 & 66 & $-11.65$ & $-6.60$ \\
+0.1 & 167 & $-11.75$ & $-6.48$ \\
+0.05 & 335 & $-11.79$ & $-6.44$ \\ \bottomrule
+\end{tabular}
+\end{center}
+
+The default is a good choice for exploring. Use 0.1 for results you plan to publish, or whenever a few tenths of a per mil matter.
+
+% ====================================================================
+\section{Choosing your inputs}\label{sec:inputs}
+
+There are many inputs, but most models only need a few. This section covers the ones that need some thought. The full list, with units, defaults and typical values, is in \cref{app:settings}.
+
+\subsection{The inputs that matter most}
+
+These are shown in red in the window.
+
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}XL{2.1cm}l@{}}
+\toprule
+\head{Input} & \head{Meaning} & \head{Units} & \head{Default} \\ \midrule
+\code{soil_pCO2} & \ce{CO2} in the soil gas & ppmv & 20,000 \\
+\code{soil_d13C} & \dC{} of the soil gas \ce{CO2} & \textperthousand{} VPDB & $-25$ \\
+\code{gas_volume} & Soil gas in contact with the water while bedrock dissolves & L per kg of water & 10 \\
+\code{cave_pCO2} & \ce{CO2} in the cave air, where degassing stops & ppmv & 1000 \\
+\code{temperature} & Temperature of the whole system & \textdegree C & 20 \\
+\code{atm_d18O} & \dO{} of the rainfall & \textperthousand & $-10$ \\ \bottomrule
+\end{tabularx}
+
+\begin{important}[Change the defaults to suit your site]
+The defaults let the model run, but they don't describe any particular cave. Set these six inputs, and your bedrock, to values that make sense for your site.
+\end{important}
+
+\subsection{What each input changes}\label{sec:effects}
+
+\Cref{tab:sens} starts from one model and changes one input at a time. Use it to see which inputs could explain a change in your record. The size of each effect depends on the starting model, so treat the numbers as a guide.
+
+\begin{table}[htb]
+\caption{How the calcite changes when one input changes. The first row gives the starting values, and the others give the difference from them. A dot means no change at this precision. ``First'' is the first carbonate to form and ``last'' is the final step. Mg/Ca is in mmol/mol.}
+\label{tab:sens}
+\small
+\begin{tabular}{@{}L{5.5cm}RRRRRR@{}}
+\toprule
+\head{Change} & \head{First \dC{} (\textperthousand)} & \head{Last \dC{} (\textperthousand)} & \head{\dO{} (\textperthousand)} & \head{DCP (\%)} & \head{First Mg/Ca} & \head{Final \fca} \\ \midrule
+\textbf{Starting model} & \textbf{$-$11.8} & \textbf{$-$6.5} & \textbf{$-$6.5} & \textbf{4.6} & \textbf{0.28} & \textbf{0.34} \\
+\midrule
+\code{soil_pCO2} 10,000 to 20,000 ppmv & \nochange & $+$1.2 & \nochange & $-$1.6 & \nochange & $-$0.08 \\
+\code{soil_pCO2} 10,000 to 5,000 ppmv & $+$0.1 & $-$1.2 & \nochange & $+$2.3 & \nochange & $+$0.10 \\
+\code{soil_d13C} $-22$ to $-18$ & $+$3.9 & $+$3.9 & \nochange & \nochange & \nochange & \nochange \\
+\code{gas_volume} 100 to 10 L/kg & $+$0.9 & $+$0.2 & \nochange & $+$22.8 & \nochange & $+$0.05 \\
+\code{gas_volume} 100 to 500 L/kg & $-$0.2 & $-$0.1 & \nochange & $-$3.6 & \nochange & \nochange \\
+\code{cave_pCO2} 500 to 1000 ppmv & \nochange & $-$1.2 & \nochange & \nochange & \nochange & $+$0.10 \\
+\code{temperature} 15 to 20 \textdegree C & $-$0.6 & $-$0.8 & $-$1.1 & $-$0.3 & $+$0.03 & \nochange \\
+\code{atm_d18O} $-36$ to $-34$ & \nochange & \nochange & $+$2.1 & \nochange & \nochange & \nochange \\
+\code{bedrock_d13C} 0 to 2 & $+$0.1 & $+$0.1 & \nochange & \nochange & \nochange & \nochange \\
+\code{bedrock_MgCa} 20 to 40 mmol/mol & \nochange & $-$0.1 & \nochange & \nochange & $+$0.28 & $-$0.01 \\
+\code{bedrock_mineral} to \code{'Dolomite'} & \nochange & $-$2.1 & \nochange & $+$1.2 & $+$13.86 & $-$0.20 \\
+\code{bedrock_pyrite} 0.0005 mol with \code{soil_O2} 0.2 & $+$0.4 & $+$2.0 & $+$0.1 & $+$1.7 & \nochange & $+$0.21 \\
+\code{soil_R14C} 100 to 95 pMC & \nochange & \nochange & \nochange & $+$4.8 & \nochange & \nochange \\
+\code{precipitate_mineralogy} to \code{'Aragonite'} & $+$1.7 & $+$0.4 & $+$0.8 & \nochange & $-$0.25 & $+$0.05 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize Starting model: \code{soil_pCO2} 10,000, \code{soil_d13C} $-22$, \code{gas_volume} 100, \code{cave_pCO2} 500, \code{temperature} 15, \code{atm_d18O} $-36$ (VPDB), \code{bedrock_MgCa} 20, \code{co2_decrement} 0.1, defaults for everything else.
+\end{table}
+
+Some patterns to notice:
+
+\begin{itemize}
+  \item \textbf{\dO{} depends on rainfall and temperature}, and on which mineral forms. Almost nothing else changes it.
+  \item \textbf{The first \dC{} depends on the soil} and on how open the system is. The \textbf{last \dC{}} also depends on how much \ce{CO2} the water could lose.
+  \item \textbf{\code{cave_pCO2} only sets where the model stops.} The earlier steps are the same whatever value you choose.
+  \item \textbf{DCP mostly records \code{gas_volume}}, with a smaller effect from soil \ce{CO2} (\cref{fig:effects}B).
+\end{itemize}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{input_effects.pdf}
+\caption{Examples from the starting model in \cref{tab:sens}. In A and C, the water moves from left to right as it loses Ca. A: a more closed system gives higher \dC{} for the same \fca. B: DCP falls quickly as the system becomes more open. C: prior precipitation raises Mg/Ca and Sr/Ca in calcite, but lowers Sr/Ca in aragonite. D: \dO{} falls with temperature, and is higher in aragonite.}
+\label{fig:effects}
+\end{figure}
+
+\subsection{Which \texorpdfstring{\dO{}}{d18O} scale to use}\label{sec:scale}
+
+Rainfall \dO{} is usually reported on the VSMOW scale. Speleothem \dO{} is usually reported on the VPDB scale. The two differ by about 30\pmil.
+
+\begin{important}[CaveCalc does not convert between scales]
+The carbonate \dO{} comes out on whichever scale you used for the rainfall. Enter VPDB and you get VPDB. Enter VSMOW and you get VSMOW.
+\end{important}
+
+\textbf{For the CDA, enter \code{atm_d18O} in VPDB}, so that the model is on the same scale as your measurements. Convert rainfall values first with
+
+\begin{equation*}
+\delta^{18}\mathrm{O}_{\mathrm{VPDB}} = 0.97001 \times \delta^{18}\mathrm{O}_{\mathrm{VSMOW}} - 29.99
+\end{equation*}
+
+For example, rainfall of $-5.68$\pmil{} VSMOW is $-35.5$\pmil{} VPDB, so you would enter \code{-35.5}. In the window, the \gui{Preview as VPDB} button does this sum for you. It doesn't change the box, so type the VPDB value in yourself.
+
+Use the same scale for \code{bedrock_d18O} and \code{cave_d18O} as for the rainfall.
+
+\begin{tip}[Checking your scale]
+In the first example, the default rainfall of $-10$ was entered as VSMOW, and \code{d18O_Calcite} came out at about 20.3. That is VSMOW too, and it equals $-10.3$\pmil{} on the VPDB scale. If your modelled \dO{} is about 30\pmil{} away from your measurements, you have probably mixed the two scales.
+\end{tip}
+
+The other isotopes don't have this problem. \dC{} is always VPDB. For \dCa{}, use the same standard (such as SRM 915a) for your bedrock, your soil and your measured data.
+
+\subsection{Trace elements}
+
+\textbf{Trace elements start at 0.} If you don't set a bedrock or soil value for Mg, Sr, Ba or U, the modelled speleothem contains none of it.
+
+\begin{itemize}
+  \item Bedrock values are ratios to Ca, in mmol/mol: \code{bedrock_MgCa}, \code{bedrock_SrCa}, \code{bedrock_BaCa} and \code{bedrock_UCa}.
+  \item Soil values are concentrations in the water, in mmol per kg of water: \code{soil_Mg}, \code{soil_Sr}, \code{soil_Ba} and \code{soil_U}. They are added as chloride salts.
+  \item Dolomite bedrock ignores \code{bedrock_MgCa} and uses equal amounts of Mg and Ca.
+\end{itemize}
+
+\subsection{Radiocarbon}
+
+DCP is calculated relative to \code{atm_R14C}. You can work in either of these ways:
+
+\begin{itemize}
+  \item \textbf{Relative values.} Leave \code{atm_R14C} at 100, and enter \code{soil_R14C} relative to it. For example, 95 means that the soil has 5\% less radiocarbon than the atmosphere.
+  \item \textbf{Real values.} Enter the measured pMC of both the atmosphere and the soil for the time you are studying.
+\end{itemize}
+
+Don't change only \code{atm_R14C}. That would tell the model that the soil and the atmosphere differ when you may not mean them to.
+
+\subsection{Pyrite}
+
+If the bedrock contains pyrite and the soil gas contains oxygen, the pyrite reacts and makes sulphuric acid, which dissolves extra bedrock. You need both inputs:
+
+\begin{python}
+settings = {
+    'bedrock_pyrite': 0.0005,    # moles
+    'soil_O2': 0.2,              # a fraction, so this is 20%
+}
+\end{python}
+
+\begin{important}[Oxygen is a fraction]
+For \code{soil_O2}, \code{atm_O2} and \code{cave_O2}, enter 0.21 for 21\%. CaveCalc stops with a message if the value is above 1.
+\end{important}
+
+\subsection{Mixing in atmospheric air}
+
+\code{atmo_exchange} is the fraction of atmosphere mixed into the soil gas, from 0 to 1. The inputs \code{atm_pCO2}, \code{atm_d13C} and \code{atm_O2} only matter when it is above 0. \code{atm_d18O} and \code{atm_R14C} are different and are always used.
+
+\subsection{Aragonite speleothems}\label{sec:aragonite}
+
+Set \gui{Precipitate mineralogy} to \gui{Aragonite} in the window, under \gui{Aragonite/Calcite Mode}. In a script:
+
+\begin{python}
+settings = {'precipitate_mineralogy': 'Aragonite'}
+\end{python}
+
+CaveCalc switches to the aragonite database for you. Output names then end in \code{_Aragonite} in place of \code{_Calcite}, for example \code{d13C_Aragonite}.
+
+Aragonite is more soluble than calcite. If the bedrock is calcite, the water has to lose some \ce{CO2} before aragonite can form, so the isotope columns are blank for the first few degassing steps.
+
+\subsection{Your own partition coefficients}\label{sec:owncoef}
+
+If you have measured partition coefficients in your own cave, you can use them in place of the published ones:
+
+\begin{python}
+settings = {
+    'bedrock_MgCa': 20,
+    'D_MgCa': 0.02,       # a number above 0
+    'D_44Ca': -0.85,      # 1000 ln(alpha), in per mil
+}
+\end{python}
+
+The inputs are \code{D_MgCa}, \code{D_SrCa}, \code{D_BaCa}, \code{D_UCa} and \code{D_44Ca}. In the window they are under \gui{Partition Coefficient Overrides} (\cref{fig:coef}). Leave a box blank to use the database value.
+
+Your value applies to whichever mineral is forming, and stays the same at every temperature. Values far outside the published range can stop the model from solving. The published values are in \cref{tab:parts}.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.62\textwidth]{gui_coef.png}
+\caption{Entering your own partition coefficients in the window.}
+\label{fig:coef}
+\end{figure}
+
+\subsection{Re-precipitation}
+
+Set \code{reprecip} to \code{True} to let carbonate form again while the bedrock is still dissolving. The new carbonate takes its isotopes from the water, so this lets more exchange happen between the water and the rock. It can't be used with calcite bedrock and an aragonite speleothem.
+
+% ====================================================================
+\section{Understanding the results}\label{sec:outputs}
+
+\subsection{The files}
+
+Each run saves these in your output folder:
+
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}X@{}}
+\toprule
+\head{File} & \head{Contents} \\ \midrule
+\code{settings_results.csv} & All settings and results in one table. Start here. It opens in Excel. \\
+\code{settings.pkl}, \code{results.pkl} & The same information, for CaveCalc's own plotting tools (\cref{sec:plot}). \\
+\code{CDA_Results} & A folder of CDA results, if you used the CDA (\cref{sec:cdaresults}). \\ \bottomrule
+\end{tabularx}
+
+\subsection{Reading the results table}
+
+In \code{settings_results.csv}, each row is one step of one model. The first columns are the settings. After them, \code{Model} says which model the row belongs to and \code{step_desc} says which step it is:
+
+\begin{tabularx}{\textwidth}{@{}L{6.6cm}X@{}}
+\toprule
+\code{step_desc} & \head{Step} \\ \midrule
+\code{initial_water} & Soil water, before it meets the bedrock \\
+\code{dissolve bedrock} & Water after the bedrock has dissolved \\
+\code{Kinetic Degassing, CaCO3_precipitation} & One degassing step, with the carbonate that formed \\ \bottomrule
+\end{tabularx}
+
+The most useful columns are these. For aragonite, replace \code{_Calcite} with \code{_Aragonite}. The full list is in \cref{app:outputs}.
+
+\begin{tabularx}{\textwidth}{@{}L{5.4cm}X@{}}
+\toprule
+\head{Column} & \head{Meaning} \\ \midrule
+\code{d13C_Calcite}, \code{d18O_Calcite}, \code{d44Ca_Calcite} & Isotopes of the carbonate formed at that step (\textperthousand) \\
+\code{Mg/Ca(mol/mol)_Calcite} & Mg/Ca of the carbonate formed at that step. Sr, Ba and U have their own columns. \\
+\code{DCP} & Dead carbon proportion (\%) \\
+\code{f_ca} & Fraction of the Ca left in the water \\
+\code{d13C}, \code{d18O}, \code{d44Ca}, \code{Mg/Ca(mol/mol)} & The same measurements for the water \\
+\code{Ca(mol/kgw)}, \code{C(mol/kgw)}, \code{pH} & Water chemistry \\ \bottomrule
+\end{tabularx}
+
+\begin{important}[Two things to watch]
+\begin{itemize}
+  \item Trace elements in this table are in \textbf{mol/mol}. Multiply by 1000 to get mmol/mol.
+  \item If the isotope columns are blank, no carbonate formed at that step. Ignore the carbonate trace element values on that row.
+\end{itemize}
+\end{important}
+
+\subsection{Which step is my speleothem?}
+
+The model gives every carbonate that could form along the flow path, and any of them could be your speleothem. The right one depends on how much Ca was lost before the drip reached it. If you don't know, treat the whole series as a range of possibilities, or use the CDA to find the steps that fit your data.
+
+\subsection{Using the table in Python}
+
+This reads the table and prints the first carbonate from each model:
+
+\begin{python}
+import pandas as pd
+
+table = pd.read_csv('my_first_results/settings_results.csv')
+
+carbonate = table.dropna(subset=['d13C_Calcite'])     # rows where calcite formed
+first = carbonate.groupby('Model').first()
+
+print(first[['soil_pCO2', 'f_ca', 'd13C_Calcite', 'DCP']])
+\end{python}
+
+\subsection{Adding to an output folder}
+
+If you run more models in the same folder, they are added to the table. Models that are already there are not repeated.
+
+If you run the same settings again in the same folder, CaveCalc reuses the saved results to save time.
+
+\begin{important}[Use a new folder after an update]
+If you update CaveCalc or edit its database, choose a new output folder. Otherwise you will get the old results back.
+\end{important}
+
+% ====================================================================
+\section{Plotting and exporting}\label{sec:plot}
+
+\subsection{In the window}
+
+Click \gui{CaveCalc Output} in the main window, or run \code{python cc_output_gui.py} from the \code{scripts} folder. Then:
+
+\begin{enumerate}
+  \item Click \gui{Load Model Output} and choose your output folder. The number of models appears. You can load more than one folder to compare them.
+  \item Click \gui{Open Plotting Window} (\cref{fig:plotwin}).
+  \item Choose what to put on each axis. \gui{Label with} is optional, and names each line by one of your inputs.
+  \item Choose which steps to show, and click \gui{Plot Graph}.
+\end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.6\textwidth]{gui_plot.png}
+\caption{The plotting window, set up to draw \cref{fig:first}.}
+\label{fig:plotwin}
+\end{figure}
+
+The buttons \gui{save as .csv} and \gui{save as .mat} export the results without the settings (one \code{.csv} file per model) or with them (one MATLAB file).
+
+\subsection{In a script}\label{sec:plotscript}
+
+These examples use the results from \cref{sec:script}. The figures open in a window, where you can zoom in and save them.
+
+\subsubsection{Compare models as lines}
+
+This draws \cref{fig:first}, with one line per model:
+
+\begin{python}
+import cavecalc.analyse as cca
+
+e = cca.Evaluate()
+e.load_data('my_first_results')           # your output folder
+e = e.filter_by_index(0, n=True)          # leave out the first step (soil water)
+e.plot_models(x_key='f_ca', y_key='d13C_Calcite', label_with='soil_pCO2')
+cca.plt.show()
+\end{python}
+
+\code{x_key} and \code{y_key} can be any output column, and \code{label_with} can be any input.
+
+\subsubsection{Compare one step from each model}
+
+This draws the final step of each model as a point:
+
+\begin{python}
+import cavecalc.analyse as cca
+
+e = cca.Evaluate()
+e.load_data('my_first_results')
+e.plot_points('o', x_key='f_ca', y_key='d13C_Calcite',
+              plot_index=-1, label_with='soil_pCO2')
+cca.plt.show()
+\end{python}
+
+\code{plot_index} picks the step: \code{0} is the soil water, \code{1} is after the bedrock dissolves and \code{-1} is the final step. For this kind of plot, \code{x_key} can also be an input, such as \code{'soil_pCO2'}.
+
+\subsubsection{Choose which models or steps to plot}
+
+Each of these gives a smaller set of results, which you can then plot in the same way:
+
+\begin{python}
+import cavecalc.analyse as cca
+
+e = cca.Evaluate()
+e.load_data('my_first_results')
+
+# Models with this input
+one_soil = e.filter_by_settings('soil_pCO2', 10000)
+
+# Steps that form carbonate
+solid = e.filter_by_results('step_desc', 'precipitation')
+
+# The final step of each model
+drip = e.filter_by_index(-1)
+\end{python}
+
+Add \code{n=True} to any of them to keep everything \emph{except} what matches.
+
+\subsection{Using the results in MATLAB}
+
+\begin{python}
+import cavecalc.analyse as cca
+
+e = cca.Evaluate()
+e.load_data('my_first_results')
+e.save_all_mat('my_results')              # makes my_results.mat
+\end{python}
+
+In MATLAB, each model is a structure called \code{m0}, \code{m1} and so on, with the inputs in \code{settings} and the outputs in \code{results}. Symbols are removed from the names, so \code{Mg/Ca(mol/mol)_Calcite} becomes \code{MgCa_molmol_Calcite}. Missing values are \code{-999}.
+
+\begin{plainbox}
+load('my_results.mat')
+d13C = m0.results.d13C_Calcite;
+d13C(d13C == -999) = NaN;
+plot(m0.results.f_ca, d13C)
+\end{plainbox}
+
+% ====================================================================
+\clearpage
+\section{The Carbonate Data Analyser}\label{sec:cda}
+
+The CDA answers this question: \textbf{of the conditions I tested, which could have produced my measurements?} You give it your measured data and a set of conditions. It runs a model for every combination, compares every step of every model with every one of your samples, and keeps the ones that fit.
+
+\subsection{Step 1: prepare your measured data}
+
+Make a \code{.csv} file with one row per sample and one column per measurement. In Excel, use \gui{Save As} and choose CSV. The file \code{CDA_template.csv} is a blank example. This is \code{Example_CDA.csv}, in the \code{API_model} folder:
+
+\begin{plainbox}
+Age,d18O,d13C,MgCa
+500,-7.5,-10,0.3
+1000,-7.5,-5,1.2
+1500,-8,-7.5,0.7
+\end{plainbox}
+
+\begin{itemize}
+  \item You need an age column, with ``age'' in its name, and at least one measurement. The figures use this name as their axis label, so include the units, for example \code{Age (ka)}.
+  \item You can use any of \dC{}, \dO{}, \dCa{}, DCP, Mg/Ca, Sr/Ca, Ba/Ca and U/Ca. Names such as \code{MgCa}, \code{Mg/Ca} and \code{Mg/Ca (mmol/mol)} all work.
+  \item Use \textperthousand{} for isotopes (VPDB for \dC{} and \dO{}), \% for DCP and mmol/mol for trace elements.
+  \item Radiocarbon must already be converted to DCP.
+  \item Leave gaps blank. Don't type text such as \code{n.d.} or \code{<0.1}.
+\end{itemize}
+
+\subsection{Step 2: choose your tolerances}
+
+The tolerance is how close the model must be to your measurement to count as a match.
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\head{Input} & \head{Default} & \head{Input} & \head{Default} \\ \midrule
+\code{tolerance_d13C} & 1\pmil & \code{tolerance_MgCa} & 0.5 mmol/mol \\
+\code{tolerance_d18O} & 1\pmil & \code{tolerance_SrCa} & 0.3 mmol/mol \\
+\code{tolerance_d44Ca} & 1\pmil & \code{tolerance_BaCa} & 0.3 mmol/mol \\
+\code{tolerance_DCP} & 3\% & \code{tolerance_UCa} & 0.3 mmol/mol \\ \bottomrule
+\end{tabular}
+\end{center}
+
+A tolerance should cover the uncertainty in your measurement, and any variation that you don't want the model to have to explain.
+
+\begin{important}[Check the trace element tolerances]
+The defaults are often much larger than the values in real speleothems, especially for Ba/Ca and U/Ca. If the tolerance is larger than your measurements, almost every model will match.
+\end{important}
+
+\subsection{Step 3: choose the conditions to test}
+
+List the values you want to test for each input. Start with the inputs in red in the window, and set the bedrock value of every trace element you measured.
+
+The number of models is the number of values multiplied together, and it grows quickly:
+
+\begin{center}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\head{Values tested} & \head{Models} & \head{Rough time} \\ \midrule
+3 inputs with 3 values each & $3\times3\times3=27$ & 1 minute \\
+4 inputs with 4 values each & $4\times4\times4\times4=256$ & 8 minutes \\
+5 inputs with 5 values each & $5\times5\times5\times5\times5=3125$ & 2 hours \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tip}[Start wide, then narrow down]
+Test a broad range of conditions with a few values each. Then add more values around the ones that match.
+\end{tip}
+
+\subsection{Step 4: run it}
+
+\textbf{In the window:} open \gui{CDA Settings} (\cref{fig:cdagui}), browse to your data file and set your tolerances. Set the inputs under the other headings, choose an output folder and click \gui{Run CaveCalc with CDA!}.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.56\textwidth]{gui_cda.png}
+\caption{The CDA settings in the window. The lower half redraws the figures from an earlier run.}
+\label{fig:cdagui}
+\end{figure}
+
+\textbf{In a script:} add the data file and tolerances to your settings.
+
+\begin{python}
+from cavecalc.forward_models import ForwardModels
+
+settings = {
+    # Conditions to test
+    'soil_pCO2': [2000, 5000, 8000],
+    'soil_d13C': [-18, -21],
+    'gas_volume': [50, 200],
+    'cave_pCO2': 260,
+    'atm_d18O': -35.5,              # rainfall, converted to VPDB
+    'bedrock_MgCa': [50, 100],
+
+    # CDA
+    'user_filepath': 'Example_CDA.csv',
+    'tolerance_d13C': 0.5,
+    'tolerance_d18O': 0.5,
+    'tolerance_MgCa': 0.3,
+}
+
+model = ForwardModels(settings=settings, output_dir='my_CDA_results')
+model.run_models()
+model.save()
+\end{python}
+
+Run the script from the folder that holds your data file, or give the full path to the file in \code{user_filepath}.
+
+If there are matches, three figures open one at a time. Close each one to see the next. They are also saved for you.
+
+\subsection{How a match is decided}\label{sec:match}
+
+The CDA looks at every step where carbonate forms, in every model, and compares it with every sample. A step matches a sample when this is true for \textbf{all} of the proxies measured in that sample:
+
+\begin{equation*}
+\left|\,\text{CaveCalc value} - \text{measured value}\,\right| \leq \text{tolerance}
+\end{equation*}
+
+\begin{itemize}
+  \item Blank cells are skipped. The other proxies in that sample must still match.
+  \item If you measured a trace element but left its bedrock value at 0, the modelled value is 0. It is compared like any other value, so it only matches if your measurement is within the tolerance of 0.
+  \item One model can match several samples, and can match the same sample at several steps.
+\end{itemize}
+
+\needspace{19\baselineskip}
+\subsection{The CDA results}\label{sec:cdaresults}
+
+These are saved in a \code{CDA_Results} folder inside your output folder:
+
+\begin{tabularx}{\textwidth}{@{}L{4.5cm}X@{}}
+\toprule
+\head{File} & \head{Contents} \\ \midrule
+\code{Matches.csv} & Every match, with the inputs that produced it. This is the main result. It is only made if there are matches. \\
+\code{All_outputs.csv} & Every step of every model, matched or not \\
+\code{Input_Ranges.csv} & The smallest and largest value tested for the main inputs \\
+\code{Tolerances.csv} & The tolerances from your latest run \\
+\code{Measured_data.csv} & A copy of your measured data \\
+\code{model_data_comparison} & Figure of your data, the matches and the range of all the models (\cref{fig:cdacomp}) \\
+\code{CO2_processes} & Figure of the soil and cave conditions that matched (\cref{fig:cdaproc}) \\
+\code{flow_path_controls} & Figure of the gas volumes and \fca{} values that matched (\cref{fig:cdaproc}) \\ \bottomrule
+\end{tabularx}
+
+The three figures are saved as \code{.png} and \code{.pdf} files.
+
+Each row of \code{Matches.csv} has the age of the sample, the inputs, the measured and modelled value of each proxy, and the \textbf{residual}, which is the CaveCalc value minus the measured value. It also has three values from the water that help with interpretation:
+
+\begin{tabularx}{\textwidth}{@{}L{4.5cm}X@{}}
+\toprule
+\head{Column} & \head{What it tells you} \\ \midrule
+\code{f_ca} & How much Ca is left. Lower means more prior carbonate precipitation. \\
+\code{d13C_init} & \dC{} of the dissolved carbon just after the bedrock dissolved. This shows the effect of the soil and bedrock before any degassing. \\
+\code{Ca (mol/kgw)_init} & Ca concentration at the same point. This shows how much bedrock dissolved. \\ \bottomrule
+\end{tabularx}
+
+\subsection{A worked example}\label{sec:worked}
+
+This uses the example data above. The full script is \code{run_CDA.py}:
+
+\begin{shell}
+cd API_model
+python run_CDA.py
+\end{shell}
+
+It tests 288 combinations, including bedrock Mg/Ca of 50, 100 and 150 mmol/mol, and takes several minutes.
+
+\subsubsection{The first run}
+
+The samples at 1000 and 1500 both have matches (16 and 82 of them). The sample at 500 has none.
+
+\subsubsection{Finding out why}
+
+\Cref{fig:cdacomp} is the place to look. Each measurement is a black square, with its tolerance as a line. The grey bar is the range covered by all of the models. If a measurement is outside the grey bar for any proxy, no model can match it.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth,trim=20 668 20 12,clip]{model_data_comparison_run1.pdf}
+\caption{Part of the \code{model_data_comparison} figure from the first run. The sample at 500 has no green points, because no model matched it.}
+\label{fig:cdacomp}
+\end{figure}
+
+Here the bars for \dC{} and \dO{} cover the sample at 500, so the problem isn't obvious. The grey bar for Mg/Ca is less helpful than it looks, because it also includes the steps before any carbonate forms, where Mg/Ca is 0. The table \code{All_outputs.csv} gives the answer. Among the steps that form calcite, the lowest Mg/Ca from any model is 0.77 mmol/mol. The sample at 500 has 0.3, so with a tolerance of 0.3 the model has to be at 0.6 or below. A bedrock Mg/Ca of 50 is too high.
+
+\subsubsection{The second run}
+
+The fix is to test lower bedrock values. Running in the \emph{same} output folder adds the new matches to the old ones:
+
+\begin{python}
+from cavecalc.forward_models import ForwardModels
+
+settings = {
+    'soil_d13C': [-18, -21, -25],
+    'soil_pCO2': [1000, 2000, 5000, 8000],
+    'gas_volume': [50, 200, 500],
+    'cave_pCO2': 260,
+    'atm_d18O': [-35.5, -36],
+    'bedrock_MgCa': [10, 20, 30],         # lower than before
+
+    'user_filepath': 'Example_CDA.csv',
+    'tolerance_d13C': 0.5,
+    'tolerance_d18O': 0.5,
+    'tolerance_MgCa': 0.3,
+}
+
+model = ForwardModels(settings=settings, output_dir='Example_CDA')
+model.run_models()
+model.save()
+\end{python}
+
+\needspace{12\baselineskip}
+Now all three samples have matches. This table groups them by soil \dC{}:
+
+\begin{center}
+\begin{tabular}{@{}rrll@{}}
+\toprule
+\head{Age} & \code{soil_d13C} & \head{\fca{} after the first run} & \head{\fca{} after both runs} \\ \midrule
+500 & $-21$ & no match & 0.64 to 0.98 \\
+ & $-25$ & no match & 0.29 to 0.40 \\ \addlinespace[2pt]
+1000 & $-18$ & 0.50 to 0.53 & 0.40 to 0.53 \\ \addlinespace[2pt]
+1500 & $-18$ & 0.76 to 0.95 & 0.71 to 0.95 \\
+ & $-21$ & no match & 0.36 to 0.55 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{What this teaches}
+
+\begin{itemize}
+  \item \textbf{The sample at 1000 has one explanation.} Of the soils tested, only a \dC{} of $-18$ fits, with an \fca{} of about 0.4 to 0.5.
+  \item \textbf{The samples at 500 and 1500 each have two.} Either less calcite formed along the way, or the soil had a more negative \dC{} and more calcite formed. Both end with the same speleothem.
+  \item \textbf{Testing too little can make an answer look certain.} After the first run, the sample at 1500 seemed to need a soil of $-18$. The second explanation only appeared once lower bedrock Mg/Ca was tested.
+  \item \textbf{Every input you can fix from measurements helps.} If you knew that your bedrock Mg/Ca was 30, the explanation with a soil of $-25$ would disappear for the sample at 500.
+\end{itemize}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{CO2_processes_run1.pdf}
+
+\bigskip
+\includegraphics[width=0.94\textwidth]{flow_path_controls_run1.pdf}
+\caption{The \code{CO2_processes} and \code{flow_path_controls} figures after the first run. The sample at 500 isn't shown, because it had no matches. Green points are inputs you chose to test. Blue points were calculated by the model. The boxes summarise the points at each age.}
+\label{fig:cdaproc}
+\end{figure}
+
+\subsection{Interpreting matches with care}
+
+\begin{itemize}
+  \item \textbf{A match shows what is possible.} Other conditions that you didn't test might fit equally well.
+  \item \textbf{Look at the range of the matches more than the number.} The number depends on how many values you tested and how many steps each model had, so more matches doesn't mean more likely.
+  \item \textbf{The box plots can only include values you tested.} If a box reaches the edge of your tested range, test values beyond it.
+  \item \textbf{Matched \code{cave_pCO2} values are usually not a record of past cave air.} This input only sets where degassing stops, and the steps before that are the same whatever you choose.
+  \item \textbf{More proxies narrow the answer.} \dC{} alone can be explained in many ways. DCP helps to fix \code{gas_volume}, and Mg/Ca or \dCa{} help to fix \fca.
+\end{itemize}
+
+\subsection{Practical points}
+
+\begin{itemize}
+  \item \textbf{Adding more runs:} use the same output folder.
+  \item \textbf{Changing your measured data:} use a new output folder. CaveCalc stops with a message if you forget.
+  \item \textbf{If a run is interrupted:} start again in a new output folder. Otherwise some matches will be counted twice.
+  \item \textbf{Drawing the figures again:} open \gui{CDA Settings}, choose your data file and results folder, and click \gui{Plot}. In a script:
+\end{itemize}
+
+\begin{python}
+import cavecalc.analyse as cca
+
+plotter = cca.CDAPlotter()
+plotter.plot_CDA('Example_CDA.csv', 'my_CDA_results/CDA_Results')
+\end{python}
+
+% ====================================================================
+\section{Going further}\label{sec:advanced}
+
+\subsection{The published values in the databases}\label{sec:values}
+
+CaveCalc takes its chemistry from two PHREEQC database files in the \code{cavecalc/data} folder: \code{calcite.dat} and \code{aragonite.dat}. \Cref{tab:frac,tab:parts} show the main values and where they come from.
+
+\begin{table}[htb]
+\caption{Isotope fractionation factors in the databases, as $1000\ln\alpha$ in \textperthousand.}
+\label{tab:frac}
+\small
+\begin{tabular}{@{}L{5.8cm}rrrL{4.4cm}@{}}
+\toprule
+\head{Between} & \head{5\,\textdegree C} & \head{15\,\textdegree C} & \head{25\,\textdegree C} & \head{Source} \\ \midrule
+\dO{}, calcite and water & 32.40 & 30.15 & 28.05 & \citet{kim1997} \\
+\dO{}, aragonite and water & 33.14 & 30.91 & 28.83 & \citet{kim2007} \\
+\dO{}, dissolved \ce{CO2} and water & 44.69 & 42.47 & 40.47 & \citet{beck2005} \\
+\dO{}, \ce{HCO3-} and water & 35.37 & 33.08 & 31.03 & \citet{beck2005} \\
+\dO{}, \ce{CO3^2-} and water & 28.19 & 26.08 & 24.19 & \citet{beck2005} \\
+\dO{}, \ce{CO2} gas and water & 43.99 & 41.92 & 39.99 & \citet{oneil1969} \\
+\dC{}, calcite and \ce{CO2} gas & 11.32 & 10.14 & 8.95 & \citet{romanek1992} \\
+\dC{}, aragonite and \ce{CO2} gas & 13.14 & 11.86 & 10.57 & \citet{romanek1992} \\
+\dC{}, dissolved \ce{CO2} and \ce{CO2} gas & $-$1.34 & $-$1.39 & $-$1.43 & \citet{zhang1995} \\
+\dC{}, \ce{HCO3-} and \ce{CO2} gas & 10.16 & 9.03 & 7.90 & \citet{zhang1995} \\
+\dC{}, \ce{CO3^2-} and \ce{CO2} gas & 6.94 & 6.42 & 5.91 & \citet{zhang1995} \\
+\dCa{}, calcite and dissolved Ca & $-$1.27 & $-$1.27 & $-$1.27 & \citet{owen2016} \\
+\dCa{}, aragonite and dissolved Ca & $-$1.10 & $-$1.10 & $-$1.10 & \citet{kaushal} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htb]
+\caption{Partition coefficients in the databases.}
+\label{tab:parts}
+\small
+\begin{tabular}{@{}L{5.8cm}rrrL{4.4cm}@{}}
+\toprule
+\head{Ratio and mineral} & \head{5\,\textdegree C} & \head{15\,\textdegree C} & \head{25\,\textdegree C} & \head{Source} \\ \midrule
+Mg/Ca, calcite & 0.0109 & 0.0134 & 0.0163 & \citet{day2013} \\
+Sr/Ca, calcite & 0.129 & 0.128 & 0.126 & \citet{day2013} \\
+Ba/Ca, calcite & 0.111 & 0.112 & 0.113 & \citet{day2013} \\
+U/Ca, calcite & 0.123 & 0.0962 & 0.0749 & \citet{day2013} \\
+Mg/Ca, aragonite & 0.00194 & 0.00126 & 0.000819 & \citet{kaushal} \\
+Sr/Ca, aragonite & 1.38 & 1.29 & 1.20 & \citet{kaushal} \\
+Ba/Ca, aragonite & 1.27 & 1.16 & 1.06 & \citet{kaushal} \\
+U/Ca, aragonite & 1.10 & 1.89 & 3.24 & \citet{kaushal} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Changing the database}
+
+To change a partition coefficient or the Ca isotope fractionation, the simplest way is to use the inputs in \cref{sec:owncoef}. To change anything else, or to add a temperature effect, edit the database.
+
+Open the file in a text editor and search for the name of the value. The names look like \code{Log_alpha_18O_Calcite/H2O(l)} and \code{Log_alpha_MgCa_Calcite/H2O(l)}. Below each one is a line like this:
+
+\begin{plainbox}
+Log_alpha_18O_Calcite/H2O(l)
+    # Kim and O'Neil (1997)
+    -ln_alpha1000    -32.42     0   18.03e3
+\end{plainbox}
+
+The numbers are the terms of an equation, where $T$ is the temperature in kelvin and any missing terms are 0:
+
+\begin{equation*}
+1000\ln\alpha = a + bT + \frac{c}{T} + d\log_{10}T + \frac{e}{T^2}
+\end{equation*}
+
+So the line above means $1000\ln\alpha = -32.42 + 18030/T$. For a trace element, use $1000\ln D$ in the same way. A constant $D$ of 0.02 would be \code{-3912}, because $1000\ln 0.02 = -3912$.
+
+\textbf{For calcite speleothems}, save your edited copy under a new name and give its full path. This leaves the original alone.
+
+\begin{python}
+settings = {'database': 'C:/Users/me/my_calcite.dat'}
+\end{python}
+
+\textbf{For aragonite speleothems}, CaveCalc always uses its own \code{aragonite.dat}. Keep a copy of the original, edit \code{cavecalc/data/aragonite.dat} in the folder you downloaded, and run \code{pip install .} again.
+
+Either way, use a new output folder afterwards.
+
+\subsection{Extra outputs from PHREEQC}
+
+These inputs add columns to the results. Type names separated by spaces, using the names in the PHREEQC database.
+
+\begin{python}
+settings = {
+    'bedrock_pyrite': 0.0005,
+    'soil_O2': 0.2,
+    'totals': 'S Fe',                          # total dissolved S and Fe
+    'molalities': 'HCO3- CO3-2 SO4-2',         # these dissolved species
+}
+\end{python}
+
+\subsection{Saving the PHREEQC input}
+
+Set \code{phreeqc_log_file} to \code{True} to save what CaveCalc sends to PHREEQC. Each model makes a file such as \code{log_0.phr}, and two smaller files for the starting water. You can open them in a text editor or run them in PHREEQC itself. The file \code{examples/log_0_annotated.pdf} explains what is in one.
+
+\subsection{For developers}
+
+\begin{tabularx}{\textwidth}{@{}L{5.3cm}X@{}}
+\toprule
+\head{File or folder} & \head{Contents} \\ \midrule
+\code{cavecalc/caves.py} & The core chemistry, and the link to PHREEQC \\
+\code{cavecalc/forward_models.py} & Runs and saves batches of models \\
+\code{cavecalc/util.py} & Reads the database, processes results and runs the CDA \\
+\code{cavecalc/analyse.py} & Loads and plots results \\
+\code{cavecalc/setter.py} & Checks inputs and builds combinations of them \\
+\code{cavecalc/data/} & Default inputs, input limits and the databases \\
+\code{cavecalc/gui/} & The window \\
+\code{API_model/}, \code{examples/}, \code{scripts/} & Scripts to copy, examples, and the files that open the window \\ \bottomrule
+\end{tabularx}
+
+To understand the code, start with the \code{run} function of the \code{Simulator} class in \code{caves.py}, which runs the stages of \cref{sec:how} in order.
+
+To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} in \code{cavecalc/data}, and to \code{mapping.py} and \code{layout.py} in \code{cavecalc/gui}.
+
+% ====================================================================
+\section{Problems and fixes}\label{sec:problems}
+
+\subsection{Installing and starting}
+
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}X@{}}
+\toprule
+\head{Problem} & \head{Try this} \\ \midrule
+\code{IPhreeqc failed to load} & Do installation step 4 again (Windows and Linux). \\
+\code{No module named 'cavecalc'} & Activate your environment with \code{conda activate cavecalc}. Then run \code{pip install .} in the CaveCalcV2.0 folder. \\
+\code{No module named 'tkinter'} & On Linux, run \code{sudo apt install python3-tk}. Anaconda already includes it. \\
+My changes, or an update, made no difference & Run \code{pip install .} again, and use a new output folder. \\ \bottomrule
+\end{tabularx}
+
+\subsection{Running models}
+
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}X@{}}
+\toprule
+\head{Problem} & \head{Try this} \\ \midrule
+No carbonate forms & The water must have more \ce{CO2} than the cave air. Raise \code{soil_pCO2} or \code{gas_volume}, or lower \code{cave_pCO2}. \\
+All my trace elements are 0 & Set a bedrock or soil value for each one. \\
+\dO{} is about 30\pmil{} out & The rainfall and the measurements are on different scales. See \cref{sec:scale}. \\
+PHREEQC gives an error, or says it has not converged & One of the inputs is probably extreme. Check that oxygen is a fraction and that your partition coefficients are realistic. If you are using \code{single_step_degassing}, try a slightly different \code{cave_air_volume}. \\
+It is slow & Test fewer values, use a larger \code{co2_decrement} while exploring, or run models in parallel (\cref{sec:many}). \\ \bottomrule
+\end{tabularx}
+
+\subsection{Using the CDA}
+
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}X@{}}
+\toprule
+\head{Problem} & \head{Try this} \\ \midrule
+There are no matches & Check that rainfall \dO{} is in VPDB. Check that the bedrock value is set for every trace element you measured. Then widen your inputs or tolerances, as in \cref{sec:worked}. \\
+Almost everything matches & Your tolerances are probably larger than your measurements. \\
+It can't find my data file & Run the script from the folder that holds the file, or give its full path. \\
+It says a column contains text & Remove entries such as \code{n.d.} and leave those cells blank. \\
+It says the folder holds results for different data & Your measured data has changed. Use a new output folder. \\ \bottomrule
+\end{tabularx}
+
+\subsection{Getting help}
+
+If none of this helps, open an issue at \url{https://github.com/Samhollowood/CaveCalcV2.0/issues} or email \href{mailto:samuel.hollowood@earth.ox.ac.uk}{samuel.hollowood@earth.ox.ac.uk}. If you can't reach that address, use \href{mailto:hollowood16@gmail.com}{hollowood16@gmail.com}. Please include the settings you used, the full error message, and whether you are on Windows, Mac or Linux.
+
+% ====================================================================
+\section{Glossary}\label{sec:glossary}
+
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=4pt,font=\sffamily\bfseries\color{cave}]
+  \item[Closed system] Bedrock dissolves without any soil gas in contact with the water.
+  \item[\dC{}, \dO{}, \dCa{}] The amount of a heavy isotope compared with a light one, given as the difference from a standard in parts per thousand (\textperthousand).
+  \item[DCP] Dead carbon proportion. How much lower the radiocarbon in a speleothem is than in the atmosphere at the time it formed, in \%.
+  \item[Degassing] Loss of \ce{CO2} from water to air.
+  \item[DIC] Dissolved inorganic carbon: all of the dissolved \ce{CO2}, \ce{HCO3-} and \ce{CO3^2-} together.
+  \item[\fca{}] The fraction of the dissolved Ca still in the water, compared with just after the bedrock dissolved.
+  \item[Fractionation factor, $\alpha$] How unevenly isotopes are shared between two substances. Often given as $1000\ln\alpha$, which is close to the difference in \textperthousand.
+  \item[Open system] Bedrock dissolves while the water keeps exchanging \ce{CO2} with the soil gas.
+  \item[Partition coefficient, $D$] The ratio of a trace element to Ca in the solid, divided by the same ratio in the water.
+  \item[PHREEQC] A program from the US Geological Survey that calculates water chemistry.
+  \item[pMC] Per cent modern carbon, a measure of radiocarbon.
+  \item[ppmv] Parts per million by volume. A gas with 10,000 ppmv of \ce{CO2} is 1\% \ce{CO2}.
+  \item[Prior carbonate precipitation] Carbonate that forms from the water before it reaches the speleothem.
+  \item[Proxy] A measurement, such as \dC{} or Mg/Ca, used to learn about past conditions.
+  \item[Residual] The CaveCalc value minus the measured value.
+  \item[Saturation index] How close the water is to forming a mineral. Below 0 the mineral dissolves, and above 0 it can form.
+  \item[Tolerance] The largest difference between the model and a measurement that still counts as a match.
+  \item[VPDB and VSMOW] The two standard scales for \dO{}. VPDB is normal for carbonates and VSMOW for water.
+\end{description}
+
+% ====================================================================
+\section{Citing, licence and thanks}
+
+\subsection{Citing CaveCalc}
+
+If you use CaveCalcV2.0, please cite it. \emph{(Citation details will be added on publication.)} Please also cite the original model, \citet{owen2018}. If the published fractionation factors or partition coefficients are important to your work, cite the studies in \cref{tab:frac,tab:parts} too.
+
+It helps others to repeat your work if you give the version, the inputs you changed, \code{co2_decrement} and, for the CDA, your tolerances and the ranges you tested. These are all in your output folder.
+
+\subsection{Licence}
+
+CaveCalcV2.0 is released under the MIT licence. See the \code{LICENSE} file.
+
+\subsection{Thanks}
+
+CaveCalcV2.0 builds on the original \href{https://github.com/Rob-Owen/cavecalc}{CaveCalc} by Robert Owen. It uses PHREEQC through phreeqpy, along with numpy, scipy, pandas, matplotlib, seaborn and inflection. Thank you to everyone who develops them.
+
+Samuel J. Hollowood is funded by a UKRI NERC DTP Award (NE/S007474/1) and gratefully acknowledges their support.
+
+\renewcommand{\refname}{References}
+\begin{thebibliography}{99}
+\small
+\bibitem[Beck et al.(2005)Beck, Grossman, and Morse]{beck2005} Beck, W.C., Grossman, E.L. and Morse, J.W. (2005). Experimental studies of oxygen isotope fractionation in the carbonic acid system at 15\textdegree, 25\textdegree, and 40\textdegree C. \emph{Geochimica et Cosmochimica Acta}, 69(14), 3493--3503. \href{https://doi.org/10.1016/j.gca.2005.02.003}{doi:10.1016/j.gca.2005.02.003}
+\bibitem[Day and Henderson(2013)]{day2013} Day, C.C. and Henderson, G.M. (2013). Controls on trace-element partitioning in cave-analogue calcite. \emph{Geochimica et Cosmochimica Acta}, 120, 612--627. \href{https://doi.org/10.1016/j.gca.2013.05.044}{doi:10.1016/j.gca.2013.05.044}
+% Kaushal et al.: replace with the full reference when the paper is published
+\bibitem[Kaushal et al.(in review)]{kaushal} Kaushal et al. (in review). Full details will be added on publication.
+\bibitem[Kim and O'Neil(1997)]{kim1997} Kim, S.-T. and O'Neil, J.R. (1997). Equilibrium and nonequilibrium oxygen isotope effects in synthetic carbonates. \emph{Geochimica et Cosmochimica Acta}, 61(16), 3461--3475. \href{https://doi.org/10.1016/S0016-7037(97)00169-5}{doi:10.1016/S0016-7037(97)00169-5}
+\bibitem[Kim et al.(2007)Kim, O'Neil, Hillaire-Marcel, and Mucci]{kim2007} Kim, S.-T., O'Neil, J.R., Hillaire-Marcel, C. and Mucci, A. (2007). Oxygen isotope fractionation between synthetic aragonite and water: Influence of temperature and Mg\textsuperscript{2+} concentration. \emph{Geochimica et Cosmochimica Acta}, 71(19), 4704--4715. \href{https://doi.org/10.1016/j.gca.2007.04.019}{doi:10.1016/j.gca.2007.04.019}
+\bibitem[O'Neil and Adami(1969)]{oneil1969} O'Neil, J.R. and Adami, L.H. (1969). Oxygen isotope partition function ratio of water and the structure of liquid water. \emph{The Journal of Physical Chemistry}, 73(5), 1553--1558. \href{https://doi.org/10.1021/j100725a062}{doi:10.1021/j100725a062}
+\bibitem[Owen et al.(2016)Owen, Day, Hu, Liu, Pointing, Bl\"attler, and Henderson]{owen2016} Owen, R.A., Day, C.C., Hu, C.-Y., Liu, Y.-H., Pointing, M.D., Bl\"attler, C.L. and Henderson, G.M. (2016). Calcium isotopes in caves as a proxy for aridity: Modern calibration and application to the 8.2 kyr event. \emph{Earth and Planetary Science Letters}, 443, 129--138. \href{https://doi.org/10.1016/j.epsl.2016.03.027}{doi:10.1016/j.epsl.2016.03.027}
+\bibitem[Owen et al.(2018)Owen, Day, and Henderson]{owen2018} Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry \& isotopes. \emph{Computers \& Geosciences}, 119, 115--122. \href{https://doi.org/10.1016/j.cageo.2018.06.011}{doi:10.1016/j.cageo.2018.06.011}
+\bibitem[Parkhurst and Appelo(2013)]{parkhurst2013} Parkhurst, D.L. and Appelo, C.A.J. (2013). Description of input and examples for PHREEQC version 3. \emph{U.S. Geological Survey Techniques and Methods}, book 6, chapter A43. \href{https://doi.org/10.3133/tm6A43}{doi:10.3133/tm6A43}
+\bibitem[Romanek et al.(1992)Romanek, Grossman, and Morse]{romanek1992} Romanek, C.S., Grossman, E.L. and Morse, J.W. (1992). Carbon isotopic fractionation in synthetic aragonite and calcite: Effects of temperature and precipitation rate. \emph{Geochimica et Cosmochimica Acta}, 56(1), 419--430. \href{https://doi.org/10.1016/0016-7037(92)90142-6}{doi:10.1016/0016-7037(92)90142-6}
+\bibitem[Zhang et al.(1995)Zhang, Quay, and Wilbur]{zhang1995} Zhang, J., Quay, P.D. and Wilbur, D.O. (1995). Carbon isotope fractionation during gas-water exchange and dissolution of \ce{CO2}. \emph{Geochimica et Cosmochimica Acta}, 59(1), 107--114. \href{https://doi.org/10.1016/0016-7037(95)91550-D}{doi:10.1016/0016-7037(95)91550-D}
+\end{thebibliography}
+
+% ====================================================================
+\appendix
+\clearpage
+\section{All inputs}\label{app:settings}
+
+These are all of the inputs, grouped by what they describe. ``Database'' means that the published value is used. ``Typical values'' are a guide. A blank means that there is no useful range to give.
+
+\footnotesize
+\begin{longtable}{@{}L{3.1cm}L{5.5cm}L{1.7cm}L{2.0cm}L{2.15cm}@{}}
+\toprule
+\head{Input} & \head{Meaning} & \head{Units} & \head{Default} & \head{Typical values} \\ \midrule
+\endfirsthead
+\toprule
+\head{Input} & \head{Meaning} & \head{Units} & \head{Default} & \head{Typical values} \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+\grouprow{General}
+\texttt{temperature} & Temperature of the soil, bedrock and cave. One value is used for the whole model. & \textdegree C & 20 & 0 to 35 \\
+\texttt{atm\_\allowbreak{}d18O} & \dO{} of the rainfall. Carbonate \dO{} comes out on the same scale (see \cref{sec:scale}). & \textperthousand{} & $-$10 & $-25$ to 5 (VSMOW) \\
+\texttt{precipitate\_\allowbreak{}mineralogy} & Speleothem mineral: \code{'Calcite'} or \code{'Aragonite'}. &  & \texttt{'Calcite'} &  \\
+\grouprow{Soil gas}
+\texttt{soil\_\allowbreak{}pCO2} & \ce{CO2} in the soil gas. Sets how much bedrock dissolves and how much degassing follows. & ppmv & 20,000 & 260 to 20,000 or higher \\
+\texttt{soil\_\allowbreak{}d13C} & \dC{} of the soil gas \ce{CO2}. & \textperthousand{} VPDB & $-$25 & $-30$ to $-5$ \\
+\texttt{soil\_\allowbreak{}R14C} & Radiocarbon in the soil gas. Affects DCP. & pMC & 100 & At or below \code{atm_R14C} \\
+\texttt{soil\_\allowbreak{}O2} & Oxygen in the soil gas, as a fraction. Only matters if there is pyrite. & fraction & 0 & 0 to 0.21 \\
+\grouprow{Atmosphere}
+\texttt{atm\_\allowbreak{}R14C} & Radiocarbon in the atmosphere. DCP is always calculated relative to this. & pMC & 100 & 100, or your own value \\
+\texttt{atm\_\allowbreak{}pCO2} & Atmospheric \ce{CO2}. Only used if \code{atmo_exchange} is above 0. & ppmv & 270 & 150 to 480 \\
+\texttt{atm\_\allowbreak{}d13C} & \dC{} of atmospheric \ce{CO2}. Only used if \code{atmo_exchange} is above 0. & \textperthousand{} VPDB & $-$7 & $-9$ to $-6$ \\
+\texttt{atm\_\allowbreak{}O2} & Atmospheric oxygen, as a fraction. Only used if \code{atmo_exchange} is above 0. & fraction & 0.21 & 0.21 \\
+\grouprow{Mixing soil gas with the atmosphere}
+\texttt{atmo\_\allowbreak{}exchange} & Fraction of atmosphere mixed into the soil gas. 0 is pure soil gas and 1 is pure atmosphere. & fraction & 0 & 0 to 1 \\
+\texttt{init\_\allowbreak{}pCO2} & \ce{CO2} of the gas the water meets. \code{'mix'} works it out from the inputs above. You can also give \code{'soil'}, \code{'atm'} or a number. & ppmv & \texttt{'mix'} &  \\
+\texttt{init\_\allowbreak{}d13C} & As above, for \dC{}. & \textperthousand{} VPDB & \texttt{'mix'} &  \\
+\texttt{init\_\allowbreak{}R14C} & As above, for radiocarbon. & pMC & \texttt{'mix'} &  \\
+\texttt{init\_\allowbreak{}O2} & As above, for oxygen. & fraction & \texttt{'mix'} &  \\
+\texttt{init\_\allowbreak{}solution\_\allowbreak{}d13c} & Sets the \dC{} of the soil water directly, replacing the calculated value. \code{'n/a'} leaves it alone. Scripts only. & \textperthousand{} VPDB & \texttt{'n/\allowbreak{}a'} &  \\
+\grouprow{Metals added by the soil}
+\texttt{soil\_\allowbreak{}Ca} & Ca in the soil water. & mmol/kgw & 0 & Site specific \\
+\texttt{soil\_\allowbreak{}Mg} & Mg in the soil water. & mmol/kgw & 0 & Site specific \\
+\texttt{soil\_\allowbreak{}Sr} & Sr in the soil water. & mmol/kgw & 0 & Site specific \\
+\texttt{soil\_\allowbreak{}Ba} & Ba in the soil water. & mmol/kgw & 0 & Site specific \\
+\texttt{soil\_\allowbreak{}U} & U in the soil water. & mmol/kgw & 0 & Site specific \\
+\texttt{soil\_\allowbreak{}d44Ca} & \dCa{} of the Ca in the soil water. & \textperthousand{} & 0 & Around 0 \\
+\texttt{soil\_\allowbreak{}pH} & First guess for the soil water pH. The model works out the real value, so this rarely matters. Scripts only. &  & 4 &  \\
+\grouprow{Bedrock chemistry}
+\texttt{bedrock\_\allowbreak{}mineral} & \code{'Calcite'}, \code{'Dolomite'} or \code{'Aragonite'}. &  & \texttt{'Calcite'} &  \\
+\texttt{bedrock\_\allowbreak{}d13C} & \dC{} of the bedrock. & \textperthousand{} VPDB & 0 & $-3$ to 4 \\
+\texttt{bedrock\_\allowbreak{}d18O} & \dO{} of the bedrock, on the same scale as the rainfall. & \textperthousand{} & 0 & $-5$ to 3 (VPDB) \\
+\texttt{bedrock\_\allowbreak{}d44Ca} & \dCa{} of the bedrock. & \textperthousand{} & 0 & Site specific \\
+\texttt{bedrock\_\allowbreak{}MgCa} & Mg/Ca of the bedrock. Ignored for dolomite, which uses equal amounts of Mg and Ca. & mmol/mol & 0 & Site specific \\
+\texttt{bedrock\_\allowbreak{}SrCa} & Sr/Ca of the bedrock. & mmol/mol & 0 & Site specific \\
+\texttt{bedrock\_\allowbreak{}BaCa} & Ba/Ca of the bedrock. & mmol/mol & 0 & Site specific \\
+\texttt{bedrock\_\allowbreak{}UCa} & U/Ca of the bedrock. & mmol/mol & 0 & Site specific \\
+\grouprow{Dissolving the bedrock}
+\texttt{gas\_\allowbreak{}volume} & Soil gas in contact with the water while bedrock dissolves. 0 is a closed system. Higher is more open. & L per kg of water & 10 & 0 to 500 \\
+\texttt{bedrock} & Amount of bedrock available. The default is far more than the water can dissolve. & moles & 10 & 10 \\
+\texttt{bedrock\_\allowbreak{}pyrite} & Pyrite in the bedrock. Needs \code{soil_O2} above 0 to react. & moles & 0 & Site specific \\
+\texttt{reprecip} & Lets carbonate form again while the bedrock dissolves (\code{True} or \code{False}). &  & \texttt{False} &  \\
+\grouprow{Cave air}
+\texttt{cave\_\allowbreak{}pCO2} & \ce{CO2} in the cave air. Degassing stops when the water reaches it. & ppmv & 1000 & Site specific \\
+\texttt{cave\_\allowbreak{}air\_\allowbreak{}volume} & Volume of cave air the water meets. Only for \code{single_step_degassing}. & L & 0 &  \\
+\texttt{cave\_\allowbreak{}d13C} & \dC{} of the cave air. Only for \code{single_step_degassing}. & \textperthousand{} VPDB & $-$10 & Site specific \\
+\texttt{cave\_\allowbreak{}d18O} & \dO{} used for the cave air. Only for \code{single_step_degassing}. & \textperthousand{} & 0 & Site specific \\
+\texttt{cave\_\allowbreak{}R14C} & Radiocarbon in the cave air. Only for \code{single_step_degassing}. & pMC & 100 & Site specific \\
+\texttt{cave\_\allowbreak{}O2} & Oxygen in the cave air, as a fraction. Only for \code{single_step_degassing}. & fraction & 0.21 & 0 to 0.21 \\
+\grouprow{Partition coefficients}
+\texttt{D\_\allowbreak{}MgCa} & Replaces the database value for Mg/Ca. &  & Database & Above 0 \\
+\texttt{D\_\allowbreak{}SrCa} & Replaces the database value for Sr/Ca. &  & Database & Above 0 \\
+\texttt{D\_\allowbreak{}BaCa} & Replaces the database value for Ba/Ca. &  & Database & Above 0 \\
+\texttt{D\_\allowbreak{}UCa} & Replaces the database value for U/Ca. &  & Database & Above 0 \\
+\texttt{D\_\allowbreak{}44Ca} & Replaces the Ca isotope fractionation, as $1000\ln\alpha$. & \textperthousand{} & Database & Usually negative \\
+\grouprow{How the model runs}
+\texttt{kinetics\_\allowbreak{}mode} & How degassing and precipitation happen (see \cref{sec:modes}). &  & \texttt{'multi\_\allowbreak{}step\_\allowbreak{}degassing'} &  \\
+\texttt{co2\_\allowbreak{}decrement} & Fraction of the dissolved \ce{CO2} removed at each step. Smaller is more precise and slower. & fraction & 0.5 & 0.05 to 0.5 \\
+\texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit} & Saturation index that triggers carbonate. Only for \code{allow_supersaturation}. &  & 1 &  \\
+\grouprow{Carbonate Data Analyser}
+\texttt{user\_\allowbreak{}filepath} & Your measured data file. The CDA runs if this is set. &  & Blank &  \\
+\texttt{tolerance\_\allowbreak{}d13C} & Largest allowed difference for \dC{}. & \textperthousand{} & 1 &  \\
+\texttt{tolerance\_\allowbreak{}d18O} & Largest allowed difference for \dO{}. & \textperthousand{} & 1 &  \\
+\texttt{tolerance\_\allowbreak{}d44Ca} & Largest allowed difference for \dCa{}. & \textperthousand{} & 1 &  \\
+\texttt{tolerance\_\allowbreak{}DCP} & Largest allowed difference for DCP. & \% & 3 &  \\
+\texttt{tolerance\_\allowbreak{}MgCa} & Largest allowed difference for Mg/Ca. & mmol/mol & 0.5 &  \\
+\texttt{tolerance\_\allowbreak{}SrCa} & Largest allowed difference for Sr/Ca. & mmol/mol & 0.3 &  \\
+\texttt{tolerance\_\allowbreak{}BaCa} & Largest allowed difference for Ba/Ca. & mmol/mol & 0.3 &  \\
+\texttt{tolerance\_\allowbreak{}UCa} & Largest allowed difference for U/Ca. & mmol/mol & 0.3 &  \\
+\grouprow{Files and extra output}
+\texttt{out\_\allowbreak{}dir} & Output folder chosen in the GUI. In a script, use \code{output_dir} in \code{ForwardModels} instead. &  & \texttt{'./\allowbreak{}cavecalc\_\allowbreak{}output/\allowbreak{}'} &  \\
+\texttt{database} & PHREEQC database for calcite speleothems. Aragonite always uses \code{aragonite.dat}. &  & \texttt{'calcite.dat'} &  \\
+\texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file} & \code{True} saves the PHREEQC input of every model. &  & \texttt{False} &  \\
+\texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file\_\allowbreak{}name} & Name of those files. \code{{}} becomes the model number. &  & \texttt{'log\_\allowbreak{}\{\}.phr'} &  \\
+\texttt{totals} & Extra elements to report. &  & Blank &  \\
+\texttt{molalities} & Dissolved species to report. &  & \texttt{HCO3- CO3-2} &  \\
+\texttt{isotopes} & Isotope ratios to report. &  & Main isotopes &  \\
+\end{longtable}
+\normalsize
+
+\subsection{Where to find them in the window}
+
+\small
+\begin{longtable}{@{}L{4.9cm}L{10.8cm}@{}}
+\toprule
+\head{Heading} & \head{Inputs} \\ \midrule
+\endfirsthead
+\toprule
+\head{Heading} & \head{Inputs} \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+Atmospheric End-member & \texttt{atm\_\allowbreak{}pCO2}, \texttt{atm\_\allowbreak{}d13C}, \texttt{atm\_\allowbreak{}R14C}, \texttt{atm\_\allowbreak{}O2} \\
+Soil Gas End-member & \texttt{soil\_\allowbreak{}pCO2}, \texttt{soil\_\allowbreak{}d13C}, \texttt{soil\_\allowbreak{}R14C}, \texttt{soil\_\allowbreak{}O2} \\
+Mixed Gas & \texttt{atmo\_\allowbreak{}exchange}, \texttt{init\_\allowbreak{}pCO2}, \texttt{init\_\allowbreak{}d13C}, \texttt{init\_\allowbreak{}R14C}, \texttt{init\_\allowbreak{}O2} \\
+Cave Air & \texttt{cave\_\allowbreak{}O2}, \texttt{cave\_\allowbreak{}pCO2}, \texttt{cave\_\allowbreak{}d13C}, \texttt{cave\_\allowbreak{}R14C}, \texttt{cave\_\allowbreak{}d18O}, \texttt{cave\_\allowbreak{}air\_\allowbreak{}volume} \\
+File IO Settings & \texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file}, \texttt{out\_\allowbreak{}dir} \\
+Soil Metals (Chloride Salts) & \texttt{soil\_\allowbreak{}Ca}, \texttt{soil\_\allowbreak{}Mg}, \texttt{soil\_\allowbreak{}Sr}, \texttt{soil\_\allowbreak{}Ba}, \texttt{soil\_\allowbreak{}U}, \texttt{soil\_\allowbreak{}d44Ca} \\
+Bedrock Chemistry & \texttt{bedrock\_\allowbreak{}mineral}, \texttt{bedrock\_\allowbreak{}d44Ca}, \texttt{bedrock\_\allowbreak{}d13C}, \texttt{bedrock\_\allowbreak{}d18O}, \texttt{bedrock\_\allowbreak{}MgCa}, \texttt{bedrock\_\allowbreak{}SrCa}, \texttt{bedrock\_\allowbreak{}BaCa}, \texttt{bedrock\_\allowbreak{}UCa} \\
+Bedrock Dissolution Conditions & \texttt{bedrock}, \texttt{bedrock\_\allowbreak{}pyrite}, \texttt{gas\_\allowbreak{}volume}, \texttt{reprecip} \\
+General & \texttt{temperature}, \texttt{atm\_\allowbreak{}d18O} \\
+Aragonite/Calcite Mode & \texttt{database}, \texttt{precipitate\_\allowbreak{}mineralogy} \\
+Partition Coefficient Overrides & \texttt{D\_\allowbreak{}MgCa}, \texttt{D\_\allowbreak{}SrCa}, \texttt{D\_\allowbreak{}BaCa}, \texttt{D\_\allowbreak{}UCa}, \texttt{D\_\allowbreak{}44Ca} \\
+Scripting Options & \texttt{co2\_\allowbreak{}decrement}, \texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit}, \texttt{kinetics\_\allowbreak{}mode} \\
+Additional PHREEQC output & \texttt{totals}, \texttt{molalities}, \texttt{isotopes} \\
+CDA Settings & \texttt{user\_\allowbreak{}filepath}, \texttt{tolerance\_\allowbreak{}d13C}, \texttt{tolerance\_\allowbreak{}d18O}, \texttt{tolerance\_\allowbreak{}DCP}, \texttt{tolerance\_\allowbreak{}d44Ca}, \texttt{tolerance\_\allowbreak{}MgCa}, \texttt{tolerance\_\allowbreak{}SrCa}, \texttt{tolerance\_\allowbreak{}BaCa}, \texttt{tolerance\_\allowbreak{}UCa} \\
+\end{longtable}
+\normalsize
+
+% ====================================================================
+\section{All outputs}\label{app:outputs}
+
+These are the columns that follow the settings in \code{settings_results.csv}. Columns ending in \code{_Calcite} describe the solid that formed at that step. For an aragonite speleothem, they end in \code{_Aragonite}. Isotope columns for both minerals are always present, and the ones for the mineral that isn't forming are blank.
+
+\small
+\begin{longtable}{@{}L{5.5cm}L{7.6cm}L{2.2cm}@{}}
+\toprule
+\head{Column} & \head{Meaning} & \head{Units} \\ \midrule
+\endfirsthead
+\toprule
+\head{Column} & \head{Meaning} & \head{Units} \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textsf{\textbf{\textcolor{cave}{The model}}}}\\*
+\code{Model} & Which model the row belongs to & \\
+\code{step_desc} & What happened at this step & \\
+\code{f_ca} & Fraction of the dissolved Ca left, compared with just after the bedrock dissolved & \\
+\code{f_c} & The same for dissolved carbon & \\
+\addlinespace[3pt]\multicolumn{3}{@{}l}{\textsf{\textbf{\textcolor{cave}{The carbonate}}}}\\*
+\code{d13C_Calcite}, \code{d13C_Aragonite} & \dC{} & \textperthousand{} VPDB \\
+\code{d18O_Calcite}, \code{d18O_Aragonite} & \dO{}, on the scale used for the rainfall & \textperthousand \\
+\code{d44Ca_Calcite}, \code{d44Ca_Aragonite} & \dCa{}, on the scale used for the bedrock & \textperthousand \\
+\code{Mg/Ca(mol/mol)_Calcite} & Mg/Ca & mol/mol \\
+\code{Sr/Ca(mol/mol)_Calcite} & Sr/Ca & mol/mol \\
+\code{Ba/Ca(mol/mol)_Calcite} & Ba/Ca & mol/mol \\
+\code{U/Ca(mol/mol)_Calcite} & U/Ca & mol/mol \\
+\code{moles_Calcite}, \code{moles_Aragonite} & Amount of pure calcite or aragonite formed at this step & moles \\
+\code{DCP} & Dead carbon proportion, compared with \code{atm_R14C}. The same for the water and the carbonate. & \% \\
+\addlinespace[3pt]\multicolumn{3}{@{}l}{\textsf{\textbf{\textcolor{cave}{The water}}}}\\*
+\code{pH} & pH & \\
+\code{si_Calcite}, \code{si_Aragonite} & Saturation index & \\
+\code{Ca(mol/kgw)}, \code{Mg(mol/kgw)}, \code{Sr(mol/kgw)}, \code{Ba(mol/kgw)}, \code{U(mol/kgw)} & Dissolved metals & mol per kg of water \\
+\code{C(mol/kgw)} & Total dissolved carbon & mol per kg of water \\
+\code{O(mol/kgw)} & Dissolved oxygen gas, counted as O atoms & mol per kg of water \\
+\code{CO2(mol/kgw)}, \code{HCO3-(mol/kgw)}, \code{CO3-2(mol/kgw)} & Dissolved carbon species & mol per kg of water \\
+\code{Mg/Ca(mol/mol)}, \code{Sr/Ca(mol/mol)}, \code{Ba/Ca(mol/mol)}, \code{U/Ca(mol/mol)} & Trace elements in the water & mol/mol \\
+\code{d13C} & \dC{} of the dissolved inorganic carbon & \textperthousand{} VPDB \\
+\code{d13C_CO2(aq)}, \code{d13C_HCO3-}, \code{d13C_CO3-2} & \dC{} of each carbon species & \textperthousand{} VPDB \\
+\code{d18O} & \dO{} of the water, on the scale used for the rainfall & \textperthousand \\
+\code{d18O_CO2(aq)}, \code{d18O_HCO3-}, \code{d18O_CO3-2} & \dO{} of each carbon species, on the same scale & \textperthousand \\
+\code{d44Ca} & \dCa{} of the dissolved Ca & \textperthousand \\
+\code{R14C} & Radiocarbon of the dissolved carbon, corrected for \dC{} & pMC \\
+\end{longtable}
+\normalsize
+
+\end{document}
