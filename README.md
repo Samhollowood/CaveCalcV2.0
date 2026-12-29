@@ -36,7 +36,6 @@ CaveCalcV2.0 builds on the original [CaveCalc](https://github.com/Rob-Owen/cavec
 - **U/Ca:** uranium is included as well as Mg, Sr and Ba.
 - **Your own partition coefficients:** set them as inputs, without editing the database files.
 - **One results table:** settings and results are saved together in a single `.csv` file.
-- **Corrected carbon isotope factor:** the bicarbonate to CO2 gas fractionation now changes with temperature by 0.1141 ‰ per °C, as in Zhang et al. (1995). Version 1 used about 0.14, the figure printed in that paper's abstract. Calcite d13C can therefore differ from version 1, and the difference grows with temperature: up to about 0.1 ‰ at 5 °C and 0.6 ‰ at 25 °C in our test models.
 
 ## Installation
 
