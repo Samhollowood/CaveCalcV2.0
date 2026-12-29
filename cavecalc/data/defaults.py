@@ -5,7 +5,7 @@ user_filepath = ""
 
 # Atmospheric gas end-member
 atm_O2   =      0.21 # Atmospheric O2 (%)
-atm_d18O =		-10	 # Rainfall d18O (per mil VSMOW)
+atm_d18O =		-10	 # Rainfall d18O (per mil). CaCO3 d18O is given on the same scale. Use VPDB for the CDA
 atm_pCO2 =		270	 # Atmospheric pCO2 (ppmv)
 atm_d13C =		-7   # Atmospheric CO2 d13C (per mil VPDB)
 atm_R14C =		100  # Atmospheric CO2 R14C (pmc)
@@ -39,7 +39,7 @@ bedrock_MgCa =         0            # bedrock Mg/Ca (mmol/mol)
 bedrock_SrCa =         0            # bedrock Sr/Ca (mmol/mol)
 bedrock_UCa =          0            # bedrock U/Ca (mmol/mol)
 bedrock_d13C =         0            # bedrock d13C (per mil VPDB)
-bedrock_d18O =         0            # bedrock d18O (per mil VSMOW)
+bedrock_d18O =         0            # bedrock d18O (per mil, same scale as rainfall d18O)
 bedrock_d44Ca =        0            # Bedrock d44Ca (per mil SRM 915a)
 bedrock_mineral =      'Calcite'    # Bedrock mineralogy ('Calcite' or 'Dolomite')
 
