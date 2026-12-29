@@ -232,6 +232,7 @@ class Solution(object):
             
         self.init_C = dummy_simulator.get('C(mol/kgw)')*1000 # initial [C]
         self.init_pH = dummy_simulator.get('pH')    # improved estimate of pH
+        dummy_simulator.close()     # free IPhreeqc memory
 
 
        
@@ -293,6 +294,7 @@ class Solution(object):
         
         # note output d18O will be slightly incorrect. Limitation of PHREEQC.
         self.init_13c_aq = dummy_simulator.get('I_R(13C)')
+        dummy_simulator.close()     # free IPhreeqc memory
         
         # if a solution d13C has been explicitly stated, use that value
         if self.s.settings['init_solution_d13c'] != 'n/a':
@@ -1375,6 +1377,26 @@ class Simulator(object):
         self._define_selected_output()
         self._parse_settings()
         
+    def close(self):
+        """Free the memory held by this Simulator's IPhreeqc session.
+        
+        IPhreeqc memory is allocated outside Python, so it is not released
+        automatically. Without this, each model run leaves ~30 MB behind.
+        Model output (self.output) is kept. Safe to call more than once.
+        """
+        
+        phreeqc = self.__dict__.pop('phreeqc', None)
+        if hasattr(phreeqc, 'destroy_iphreeqc'):    # phreeqpy_dll mode only
+            phreeqc.destroy_iphreeqc()
+    
+    def __del__(self):
+        """Free IPhreeqc memory when the Simulator is deleted."""
+        
+        try:
+            self.close()
+        except Exception:   # never raise during clean-up
+            pass
+    
     def _set_database(self, db_name):
         """Dynamically set the database path."""
         db_path = os.path.dirname(cavecalc.data.__file__)  # Get the database directory
