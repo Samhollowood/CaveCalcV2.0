@@ -202,12 +202,12 @@ class Solution(object):
                 'ca'    :   self.s.settings['soil_Ca'],
                 'mg'    :   self.s.settings['soil_Mg'],
                 'sr'    :   self.s.settings['soil_Sr'],
-                'u'     :   self.s.settings['soil_U'],
+                'u'     :   self.s.settings['soil_U'] * self.s.U_scale,
                 'ba'    :   self.s.settings['soil_Ba'],
                 'cl'    :   2*( self.s.settings['soil_Ca'] + 
                                 self.s.settings['soil_Mg'] +
                                 self.s.settings['soil_Sr'] +
-                                self.s.settings['soil_U'] +
+                                self.s.settings['soil_U'] * self.s.U_scale +
                                 self.s.settings['soil_Ba'] ),
                 'co2_si':   math.log10(PRESSURE * 1e-6 * self.s.settings['init_pCO2'])}
         
@@ -257,11 +257,11 @@ class Solution(object):
                 'mg'    :   self.s.settings['soil_Mg'],
                 'sr'    :   self.s.settings['soil_Sr'],
                 'ba'    :   self.s.settings['soil_Ba'],
-                'u'     :   self.s.settings['soil_U'],
+                'u'     :   self.s.settings['soil_U'] * self.s.U_scale,
                 'cl'    :   2*( self.s.settings['soil_Ca'] + 
                                 self.s.settings['soil_Mg'] +
                                 self.s.settings['soil_Sr'] +
-                                self.s.settings['soil_U']  +
+                                self.s.settings['soil_U'] * self.s.U_scale +
                                 self.s.settings['soil_Ba'] ),
                 'c'     :   self.init_C,
                 'o'     :   self.init_O,
@@ -320,12 +320,12 @@ class Solution(object):
                 'ca'    :   self.s.settings['soil_Ca'],
                 'mg'    :   self.s.settings['soil_Mg'],
                 'sr'    :   self.s.settings['soil_Sr'],
-                'u'     :   self.s.settings['soil_U'],
+                'u'     :   self.s.settings['soil_U'] * self.s.U_scale,
                 'ba'    :   self.s.settings['soil_Ba'],
                 'cl'    :   2*( self.s.settings['soil_Ca'] + 
                                 self.s.settings['soil_Mg'] +
                                 self.s.settings['soil_Sr'] +
-                                self.s.settings['soil_U'] +
+                                self.s.settings['soil_U'] * self.s.U_scale +
                                 self.s.settings['soil_Ba'] ),
                 'c'     :   self.init_C,
                 'o'     :   self.init_O,
@@ -1440,6 +1440,18 @@ class Simulator(object):
             elif self.settings['init_'+p] == 'soil':
                 self.settings['init_'+p] = getattr(G1, p)
                 
+    @property
+    def U_scale(self):
+        """How many times larger U is inside PHREEQC than in reality.
+        
+        Bedrock U/Ca is entered in mmol/mol but modelled as mol/mol, because
+        PHREEQC cannot read such small values in a mineral formula. When there
+        is U in the bedrock, all U in the model is therefore 1000 times larger,
+        and soil U must be scaled to match. With soil U only, no scaling is
+        needed. PostProcessor.UCa_mmol_to_mol() scales the results back.
+        """
+        return 1000 if self.settings['bedrock_UCa'] > 0 else 1
+    
     @property
     def stnd13C(self):
         if not hasattr(self, '_stnd13C'):
