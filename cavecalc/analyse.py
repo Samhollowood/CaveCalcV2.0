@@ -489,6 +489,8 @@ class Evaluate(object):
         ax.plot(x_vals, y_vals, *args, **kwargs)
         if label_with:
             for lab, x, y in zip(labels, x_vals, y_vals):
+                if x is None or y is None:  # e.g. no carbonate at this step
+                    continue
                 ax.annotate('%s=%s' % (label_with, lab),
                             xy=(x, y), fontsize=8)
                      

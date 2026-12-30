@@ -138,7 +138,7 @@ class SettingsObject(object):
     def __call__(self, *args):
         """Calls self.get() on *args."""
         
-        return get(self, *args)
+        return self.get(*args)
     
     def validate_entry(self, attribute, value='self'):
         """Check attribute, value pair is valid model input.

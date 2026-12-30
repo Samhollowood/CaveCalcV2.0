@@ -1564,7 +1564,9 @@ class Simulator(object):
                     f_name = 'libiphreeqc.so.0.0.0'
                 elif sys.platform == 'win32': # windows
                     f_name = 'IPhreeqc.dll'
-                else: # mac (presumably)
+                elif os.uname().machine == 'arm64': # mac with an Apple chip
+                    f_name = 'phreeqc3/libiphreeqc-3.7.3-m1.dylib'
+                else: # mac with an Intel chip
                     f_name = 'libiphreeqc.0.dylib'
                 try:
                     self.phreeqc = phreeqc_mod.IPhreeqc(dll_path = 

@@ -489,6 +489,8 @@ class PostProcessor(object):
             
             if 'CaCO3_precipitation' in desc:
                 solid_ca = dissolved_ca - ca[i-1] * w[i-1]
+                # no solid forms if the water is not saturated yet
+                solid_formed = a['s_Calcite'][i] + a['s_Aragonite'][i] > 0
                 
             for x in trace_elements:
                 x_dissolved = a[x+'(mol/kgw)'][i] * w[i]
@@ -498,7 +500,7 @@ class PostProcessor(object):
                     dissolved_ratios[x].append( 0 )
                 
                 # precipitated trace element = amount lost from solution
-                if 'CaCO3_precipitation' in desc:
+                if 'CaCO3_precipitation' in desc and solid_formed:
                     x_precip = x_dissolved - a[x+'(mol/kgw)'][i-1] * w[i-1]
                     try: 
                         precipitate_ratios[x].append( x_precip / solid_ca )

@@ -35,8 +35,14 @@ def run_a_model(SO):
     """
     
     i = SO.id
-    sim = ccv.Simulator(SO.dict(), i)
-    r = sim.run()
+    try:
+        sim = ccv.Simulator(SO.dict(), i)
+        r = sim.run()
+    except Exception as e:  # usually PHREEQC not converging
+        message = ' '.join(str(e).split())[:200]
+        print("Model %i did not work, so it is left out. %s" % (i, message))
+        gc.collect()
+        return (None, i)
     print("Model %i complete." % i)
     del sim
     gc.collect()  # Manually trigger garbage collection to free memory
@@ -236,7 +242,17 @@ class ForwardModels(object):
                 results = run_async(self.input)
             else:
                 raise ValueError("Mode not recognised. Use serial / parallel")
-            self.results = results
+            
+            # Leave out any models that did not work, and keep the rest
+            worked = [r is not None for (r, i) in results]
+            if results and not any(worked) and not self.done_results:
+                raise RuntimeError("None of the models worked. See the "
+                    "messages above.")
+            if not all(worked):
+                print("%i of %i models did not work and are left out of the "
+                    "results." % (worked.count(False), len(worked)))
+            self.results = [r for r, ok in zip(results, worked) if ok]
+            self.input = [s for s, ok in zip(self.input, worked) if ok]
             
             # Add re-used output, if any
             self.results.extend(self.done_results)

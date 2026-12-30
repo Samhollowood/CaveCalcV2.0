@@ -172,8 +172,14 @@ def gplot(  x_values, y_values, x_label, y_label,
         
         ax.plot(xs, ys, 'x--')
         
+        if all(x is None or y is None for x, y in zip(xs, ys)):
+            ax.text(0.5, 0.5, "No values at this step", ha='center',
+                    transform=ax.transAxes)
+        
         if label_name:
             for label, x, y in zip(label_vals, xs, ys):
+                if x is None or y is None:  # e.g. no carbonate at this step
+                    continue
                 ax.annotate(    "%s=%s" % (label_name, label), 
                                 xy = (x,y), fontsize=8)
         plt.ylabel(y_label)
