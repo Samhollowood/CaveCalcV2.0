@@ -14,6 +14,7 @@ Contains classes:
 import sys
 import os
 import math
+import platform
 import re
 import numpy as np
 from decimal import *
@@ -52,6 +53,43 @@ EQ_STEP = True                      #   run initial isotope equilibration step
 PHREEQC_TOLERANCE = 0.25            #   tolerance on phreeqc percent error
 PRESSURE =  1.001                   #   atmospheric pressure (bar)
 BEDROCK_PHASE_QZ_LEVEL = 1e-10  #   precision of bedrock phase declaration
+
+def phreeqc_library():
+    """Return the path of the PHREEQC file for this computer.
+    
+    phreeqpy comes with a file for each system in its 'phreeqc3' folder. They
+    are opened from there, so nothing has to be copied or replaced and the
+    PHREEQC COM server is not needed.
+    """
+    machine = platform.machine().lower()
+    if sys.platform == 'win32':
+        name = ('phreeqc3', 'IPhreeqc-3.7.3.dll')
+    elif sys.platform == 'darwin' and machine == 'arm64': # Apple chip
+        name = ('phreeqc3', 'libiphreeqc-3.7.3-m1.dylib')
+    elif sys.platform == 'darwin': # Intel chip
+        name = ('libiphreeqc.0.dylib',)
+    elif machine in ('arm64', 'aarch64'):
+        name = ('phreeqc3', 'linux_arm_libiphreeqc-3.7.3.so')
+    else:
+        name = ('phreeqc3', 'libiphreeqc-3.7.3.so')
+    return os.path.join(os.path.dirname(phreeqc_mod.__file__), *name)
+
+def load_phreeqc():
+    """Start PHREEQC, or explain what to do if it does not start."""
+    path = phreeqc_library()
+    if not os.path.isfile(path):
+        raise Exception("PHREEQC did not start, because this file is missing:"
+            "\n    %s\nTo fix it, run:\n"
+            "    pip install --force-reinstall \"phreeqpy>=0.6,<0.7\"" % path)
+    try:
+        return phreeqc_mod.IPhreeqc(dll_path=path)
+    except Exception as e:
+        message = "PHREEQC did not start (%s).\nFile: %s\n" % (e, path)
+        if sys.platform == 'win32':
+            message += ("Install the Microsoft Visual C++ Redistributable "
+                "(x64), then try again:\n"
+                "    https://aka.ms/vc14/vc_redist.x64.exe")
+        raise Exception(message)
 
 def check_reprecip(settings):
     """Stop if calcite would re-precipitate from an aragonite-speleothem model.
@@ -1559,26 +1597,7 @@ class Simulator(object):
         if not hasattr(self, 'phreeqc'):
         
             if 'phreeqpy' in MODE:
-                phreeqpy_path = os.path.dirname(phreeqc_mod.__file__)
-                if 'linux' in sys.platform: # linux
-                    f_name = 'libiphreeqc.so.0.0.0'
-                elif sys.platform == 'win32': # windows
-                    f_name = 'IPhreeqc.dll'
-                elif os.uname().machine == 'arm64': # mac with an Apple chip
-                    f_name = 'phreeqc3/libiphreeqc-3.7.3-m1.dylib'
-                else: # mac with an Intel chip
-                    f_name = 'libiphreeqc.0.dylib'
-                try:
-                    self.phreeqc = phreeqc_mod.IPhreeqc(dll_path = 
-                                   os.path.join(phreeqpy_path, f_name))
-                except:
-                    phreeqpy_path = os.path.dirname(phreeqc_mod.__file__)             
-                    e = "\nOn Windows and Linux, run this from the " + \
-                    "CaveCalcV2.0 folder, then try again:\n" + \
-                    "    python cavecalc/configure_phreeqpy.py\n" + \
-                    "The file needed for your system is:\n    %s" % os.path.join(
-                    phreeqpy_path, f_name)
-                    raise Exception("IPhreeqc failed to load." + e)
+                self.phreeqc = load_phreeqc()
                     
             else: # if using API_com mode
                 try:
@@ -1592,8 +1611,12 @@ class Simulator(object):
             if self.settings['precipitate_mineralogy'] == 'Aragonite':
                 self._set_database('aragonite.dat')
             
-            # IPhreeqc is now initialised. Load the database
-            self._call_iphreeqc('load_database',self.settings['database'])
+            # IPhreeqc is now initialised. Load the database. It is passed as
+            # text because, on Windows, PHREEQC can't open a file in a folder
+            # that has an accent in its name (such as a user name)
+            with open(self.settings['database'], encoding='utf-8', 
+                      errors='replace') as f:
+                self._call_iphreeqc('load_database_string', f.read())
             
         if 'phreeqpy' in MODE:
             c = inflection.underscore(command)

@@ -69,13 +69,9 @@ Run `conda activate cavecalc` each time you open a new window to use CaveCalc.
 pip install .
 ```
 
-**Step 4. Windows and Linux only: set up PHREEQC.** PHREEQC is the chemistry program that CaveCalc uses. Mac users can skip this step.
+This also installs PHREEQC, the chemistry program that CaveCalc uses. You don't need to install PHREEQC or its COM server yourself.
 
-```shell
-python cavecalc/configure_phreeqpy.py
-```
-
-**Step 5. Check that it works.**
+**Step 4. Check that it works.**
 
 ```shell
 cd examples
@@ -439,7 +435,7 @@ e.save_all_mat('my_results')
 
 | Problem | Try this |
 |---|---|
-| `IPhreeqc failed to load` | Do installation step 4 again (Windows and Linux). |
+| `PHREEQC did not start` | Follow the instructions in the message. |
 | `No module named 'cavecalc'` | Activate your environment (`conda activate cavecalc`), then run `pip install .` in the CaveCalcV2.0 folder. |
 | `No module named 'tkinter'` | On Linux, run `sudo apt install python3-tk`. Anaconda already includes it. |
 | My changes or an update made no difference | Run `pip install .` again, and use a new output folder. |

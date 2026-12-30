@@ -249,17 +249,9 @@ The full stop at the end is part of the command. It means ``the folder I am in''
 pip install .
 \end{shell}
 
-This also installs the other packages that CaveCalc uses.
+This also installs the other packages that CaveCalc uses, including PHREEQC, which does the water chemistry. You don't need to install PHREEQC or its COM server yourself.
 
-\subsection{Step 4: set up PHREEQC (Windows and Linux)}
-
-PHREEQC does the water chemistry. Mac users can skip this step.
-
-\begin{shell}
-python cavecalc/configure_phreeqpy.py
-\end{shell}
-
-\subsection{Step 5: check that it works}
+\subsection{Step 4: check that it works}
 
 \begin{shell}
 cd examples
@@ -1256,7 +1248,7 @@ To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} 
 \begin{tabularx}{\textwidth}{@{}L{5.2cm}X@{}}
 \toprule
 \head{Problem} & \head{Try this} \\ \midrule
-\code{IPhreeqc failed to load} & Do installation step 4 again (Windows and Linux). \\
+\code{PHREEQC did not start} & Follow the instructions in the message. \\
 \code{No module named 'cavecalc'} & Activate your environment with \code{conda activate cavecalc}. Then run \code{pip install .} in the CaveCalcV2.0 folder. \\
 \code{No module named 'tkinter'} & On Linux, run \code{sudo apt install python3-tk}. Anaconda already includes it. \\
 My changes, or an update, made no difference & Run \code{pip install .} again, and use a new output folder. \\ \bottomrule
