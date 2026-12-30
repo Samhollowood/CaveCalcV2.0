@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use CaveCalcV2.0, please cite it, and the original CaveCalc (Owen et al., 2018)."
+type: software
+title: "CaveCalcV2.0"
+version: "2.0"
+abstract: "CaveCalcV2.0 models the chemistry of cave dripwater and of speleothems. It calculates carbon, oxygen and calcium isotopes, trace elements (Mg, Sr, Ba and U) and the dead carbon proportion of calcite and aragonite. The Carbonate Data Analyser (CDA) compares measured speleothem data with many model runs to find the soil, bedrock and cave conditions that could explain them. It is modified from CaveCalc version 1 and uses PHREEQC."
+authors:
+  - family-names: Hollowood
+    given-names: Samuel
+    affiliation: "University of Oxford"
+license: CC-BY-NC-4.0
+repository-code: "https://github.com/Samhollowood/CaveCalcV2.0"
+keywords:
+  - speleothems
+  - palaeoclimate
+  - geochemical modelling
+  - PHREEQC
+  - stable isotopes
+  - trace elements
+references:
+  - type: article
+    title: "CaveCalc: A new model for speleothem chemistry & isotopes"
+    authors:
+      - family-names: Owen
+        given-names: Robert
+      - family-names: Day
+        given-names: "Christopher C."
+      - family-names: Henderson
+        given-names: "Gideon M."
+    journal: "Computers & Geosciences"
+    volume: 119
+    start: 115
+    end: 122
+    year: 2018
+    doi: 10.1016/j.cageo.2018.06.011
