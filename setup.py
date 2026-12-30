@@ -18,7 +18,7 @@ assert sys.version_info >= (3, 0), \
 
 # Define install_requires
 install_requires = [
-    'scipy', 'numpy', 'matplotlib', 'inflection', 'phreeqpy', 'seaborn', 'pandas'
+    'scipy', 'numpy', 'matplotlib', 'inflection', 'phreeqpy>=0.6,<0.7', 'seaborn', 'pandas'
 ]
 
 # If running on Windows, add pywin32
