@@ -2,6 +2,7 @@
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25799170.svg)](https://doi.org/10.5281/zenodo.25799170)
 ![Github Release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0?include_prereleases&tag=Beta)
 
 CaveCalcV2.0 models the chemistry of cave dripwater and speleothems (stalagmites and other cave carbonates). You describe the soil, bedrock and cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
@@ -461,9 +462,13 @@ To add a new input, add it to `cavecalc/data/defaults.py`, `cavecalc/data/types_
 
 ## Citing, contact and licence
 
-If you use CaveCalcV2.0, please cite it. *(Citation details will be added on publication.)* Please also cite the original model:
+If you use CaveCalcV2.0, please cite it:
 
-- Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122.
+- Hollowood, S. (2026). CaveCalcV2.0 (version 2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799170
+
+Please also cite the original model:
+
+- Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122. https://doi.org/10.1016/j.cageo.2018.06.011
 
 Questions and suggestions are welcome. Open an [issue](https://github.com/Samhollowood/CaveCalcV2.0/issues) or [email Samuel Hollowood](mailto:samuel.hollowood@earth.ox.ac.uk). If you can't reach that address, use [hollowood16@gmail.com](mailto:hollowood16@gmail.com).
 
