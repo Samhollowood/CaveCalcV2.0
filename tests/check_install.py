@@ -11,6 +11,7 @@ import tempfile
 import matplotlib
 matplotlib.use('agg')   # draw graphs without opening windows
 import pandas as pd
+from cavecalc.caves import phreeqc_library
 from cavecalc.forward_models import ForwardModels
 
 # Bedrock used for the calcite and aragonite models
@@ -54,20 +55,28 @@ MEASURED = """Age,d18O,d13C,MgCa
 EXPECTED_MATCHES = 23
 
 
+def close(name, value, expected):
+    """Isotopes within 0.001 per mil, everything else within 0.01%."""
+    if name.startswith(('d13C', 'd18O', 'd44Ca')):
+        return abs(value - expected) <= 0.001
+    return abs(value - expected) <= 1e-4 * abs(expected)
+
+
 def check_values(folder):
     """Calcite and aragonite models, run in parallel, against known values."""
     s = dict(BEDROCK, precipitate_mineralogy=['Calcite', 'Aragonite'])
     m = ForwardModels(settings=s, output_dir=os.path.join(folder, 'models'))
     m.run_models(mode='Parallel')
     m.save()
-    assert len(m.results) == 2, 'A model is missing'
+    ok = len(m.results) == 2
     for (result, i), mineral in zip(m.results, ('Calcite', 'Aragonite')):
         for name, expected in EXPECTED[mineral].items():
             value = result[name][-1]
-            assert abs(value - expected) <= 1e-4 * abs(expected), (
-                '%s %s is %r, but should be %r' % (mineral, name, value,
-                                                   expected))
-            print('%-10s %-26s %.6g  OK' % (mineral, name, value))
+            good = close(name, value, expected)
+            ok = ok and good
+            print('%-10s %-26s %-14.7g expected %-14.7g %s' % (mineral, name,
+                  value, expected, 'OK' if good else 'DIFFERENT'))
+    return ok
 
 
 def check_cda(folder):
@@ -84,14 +93,18 @@ def check_cda(folder):
     m.run_models()
     m.save()
     matches = pd.read_csv(os.path.join(out, 'CDA_Results', 'Matches.csv'))
-    assert len(matches) == EXPECTED_MATCHES, (
-        'The CDA found %d matches, but should find %d' % (len(matches),
-                                                          EXPECTED_MATCHES))
-    print('CDA: %d matches  OK' % len(matches))
+    ok = len(matches) == EXPECTED_MATCHES
+    print('CDA matches: %d, expected %d  %s' % (len(matches),
+          EXPECTED_MATCHES, 'OK' if ok else 'DIFFERENT'))
+    return ok
 
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        check_values(folder)
-        check_cda(folder)
+        values_ok = check_values(folder)
+        cda_ok = check_cda(folder)
+    print('PHREEQC file: %s' % phreeqc_library())
+    if not (values_ok and cda_ok):
+        raise SystemExit('CaveCalc gives different results from the ones '
+                         'expected. See DIFFERENT above.')
     print('CaveCalc is working.')

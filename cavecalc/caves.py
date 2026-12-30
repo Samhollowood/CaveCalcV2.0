@@ -67,7 +67,7 @@ def phreeqc_library():
     elif sys.platform == 'darwin' and machine == 'arm64': # Apple chip
         name = ('phreeqc3', 'libiphreeqc-3.7.3-m1.dylib')
     elif sys.platform == 'darwin': # Intel chip
-        name = ('libiphreeqc.0.dylib',)
+        name = ('phreeqc3', 'libiphreeqc-3.7.3.dylib')
     elif machine in ('arm64', 'aarch64'):
         name = ('phreeqc3', 'linux_arm_libiphreeqc-3.7.3.so')
     else:
