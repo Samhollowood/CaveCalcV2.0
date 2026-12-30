@@ -2,11 +2,21 @@ CaveCalcV2.0
 Copyright (c) 2025 Samuel Hollowood
 Licensed under CC BY-NC 4.0. See the LICENSE file.
 
-CaveCalcV2.0 builds on the original CaveCalc by Robert Owen
-(https://github.com/Rob-Owen/cavecalc). The parts that come from the original
-CaveCalc were released under the MIT License, and stay under it. Its notice is
-kept here, as it asks:
+CaveCalcV2.0 is modified from CaveCalc version 1 by Robert Owen
+(https://github.com/Rob-Owen/cavecalc), described in:
 
+    Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for
+    speleothem chemistry and isotopes. Computers & Geosciences, 119, 115-122.
+
+The main changes are the Carbonate Data Analyser (CDA), aragonite, U/Ca and
+user-decided partition coefficients.
+
+CaveCalc version 1 was released under the MIT License. That licence still
+covers the parts of the code that come from version 1. It is included in full
+below.
+
+----------------------------------------------------------------------
+Licence of CaveCalc version 1
 ----------------------------------------------------------------------
 
 MIT License

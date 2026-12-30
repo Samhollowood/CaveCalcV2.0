@@ -12,7 +12,7 @@ You can use it through a window with boxes and buttons (the GUI), or with short 
 
 **New to CaveCalc? Read the [user manual (PDF)](CaveCalcV2_0_Manual.pdf).** It covers everything on this page in more detail, with figures and worked examples.
 
-CaveCalcV2.0 builds on the original [CaveCalc](https://github.com/Rob-Owen/cavecalc) by Robert Owen (Owen et al., 2018). Version 2 and the CDA are under active development, so the code may be more prone to errors than a stable release. Please get in touch with anything you find.
+CaveCalcV2.0 is modified from [CaveCalc version 1](https://github.com/Rob-Owen/cavecalc) by Robert Owen (Owen et al., 2018). Version 2 and the CDA are under active development, so the code may be more prone to errors than a stable release. Please get in touch with anything you find.
 
 ## Contents
 
@@ -478,7 +478,36 @@ CaveCalcV2.0 is licensed under a [Creative Commons Attribution-NonCommercial 4.0
 - You can use, share and adapt CaveCalcV2.0 for non-commercial work, such as research and teaching, as long as you give credit.
 - You can't sell CaveCalcV2.0 or use it commercially.
 
-Parts of the code come from the original CaveCalc by Robert Owen, which has an MIT licence. Its notice is kept in [NOTICE.txt](NOTICE.txt).
+**Modified from CaveCalc version 1.** CaveCalcV2.0 is a modified version of [CaveCalc version 1](https://github.com/Rob-Owen/cavecalc) by Robert Owen (Owen et al., 2018). The main changes are the CDA, aragonite, U/Ca and user-decided partition coefficients. Version 1 was released under the MIT licence, which still covers the parts of the code that come from it. That licence is included in full here and in [NOTICE.txt](NOTICE.txt).
+
+<details>
+<summary>Licence of CaveCalc version 1 (MIT)</summary>
+
+```
+MIT License
+
+Copyright (c) 2017 Robert Owen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+</details>
 
 It uses [PHREEQC](https://www.usgs.gov/software/phreeqc-version-3) through phreeqpy, along with numpy, scipy, pandas, matplotlib, seaborn and inflection. These are installed automatically. Thank you to everyone who develops them.
 
