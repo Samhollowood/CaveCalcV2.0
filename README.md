@@ -1,7 +1,7 @@
 # CaveCalcV2.0
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main)
-![GitHub License](https://img.shields.io/github/license/Samhollowood/CaveCalcV2.0)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 ![Github Release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0?include_prereleases&tag=Beta)
 
 CaveCalcV2.0 models the chemistry of cave dripwater and speleothems (stalagmites and other cave carbonates). You describe the soil, bedrock and cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
@@ -471,7 +471,14 @@ If you use CaveCalcV2.0, please cite it. *(Citation details will be added on pub
 
 Questions and suggestions are welcome. Open an [issue](https://github.com/Samhollowood/CaveCalcV2.0/issues) or [email Samuel Hollowood](mailto:samuel.hollowood@earth.ox.ac.uk). If you can't reach that address, use [hollowood16@gmail.com](mailto:hollowood16@gmail.com).
 
-CaveCalcV2.0 is released under the [MIT licence](LICENSE).
+[![License: CC BY-NC 4.0](https://i.creativecommons.org/l/by-nc/4.0/88x31.png)](https://creativecommons.org/licenses/by-nc/4.0/)
+
+CaveCalcV2.0 is licensed under a [Creative Commons Attribution-NonCommercial 4.0 International Licence](https://creativecommons.org/licenses/by-nc/4.0/) (CC BY-NC 4.0). The full text is in [LICENSE](LICENSE).
+
+- You can use, share and adapt CaveCalcV2.0 for non-commercial work, such as research and teaching, as long as you give credit.
+- You can't sell CaveCalcV2.0 or use it commercially.
+
+Parts of the code come from the original CaveCalc by Robert Owen, which has an MIT licence. Its notice is kept in [NOTICE.txt](NOTICE.txt).
 
 It uses [PHREEQC](https://www.usgs.gov/software/phreeqc-version-3) through phreeqpy, along with numpy, scipy, pandas, matplotlib, seaborn and inflection. These are installed automatically. Thank you to everyone who develops them.
 
