@@ -2293,7 +2293,7 @@ R(18O)_Aragonite
 20 if (TOT("[18O]") <= 0) THEN GOTO 1000
 30 if (S_S("Aragonite") <= 0) THEN GOTO 1000
 40 total_18O = SUM_S_S("Aragonite", "[18O]")
-50 total_O = SUM_S_S("Aragonite", "O")
+50 total_O = SUM_S_S("Aragonite", "O") - 2*SUM_S_S("Aragonite", "U")   # leave out the 2 uranyl (UO2) oxygens
 60 if (total_O <= 0) THEN GOTO 1000
 70 ratio = total_18O/total_O
 1000 save ratio
