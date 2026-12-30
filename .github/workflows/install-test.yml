@@ -1,0 +1,41 @@
+# Installs CaveCalc on Windows, Mac and Linux, then checks that it works
+name: Install test
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'   # every Monday morning
+  workflow_dispatch:       # adds a "Run workflow" button
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest has an Apple chip, macos-26-intel has an Intel chip
+        os: [windows-latest, macos-latest, macos-26-intel, ubuntu-latest]
+        python: ['3.10', '3.12', '3.14']
+    env:
+      MPLBACKEND: agg      # draw graphs without opening windows
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install CaveCalc
+        run: pip install .
+      - name: Check that PHREEQC starts
+        run: cc-config-phreeqpy
+      - name: Check the model and CDA results
+        run: python tests/check_install.py
+      - name: Run the examples
+        working-directory: examples
+        shell: bash
+        run: for i in 1 2 3 4; do python example$i.py; done
