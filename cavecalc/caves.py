@@ -1088,8 +1088,8 @@ class Gas(object):
         # get CO2 isotopologues
         iso = self.co2_isotopologues( d18O=d18O_co2 )
 
-        # get O2 isotopologues
-        o18o16 = 2*r18O_o2 / (1 + r18O_o2)
+        # get O2 isotopologues, in balance with the water
+        o18o16 = 2*r18O_o2 / (1 + 2*r18O_o2)
         o16o16 = 1 - o18o16
 
         fmt = { 'name'        :   self.name,
