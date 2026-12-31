@@ -95,6 +95,17 @@ Bedrock
     {!s}
 """
 
+# Some reactions are hard to solve: carbonate forming while it reacts with a gas
+# (single_step_degassing) or while the bedrock dissolves (reprecip). PHREEQC is
+# given more attempts (its default is 100) and takes smaller steps towards the
+# answer (its defaults are 100 and 10)
+CAREFUL_SOLVER = """
+KNOBS
+    -iterations 400
+    -step_size 10
+    -pe_step_size 5
+"""
+
 # BEDROCK_DISS 1 uses Calcite saturation (more geochemically realistic)
 # for use with quantitative dissolutions
 BEDROCK_DISS1 = """
@@ -124,7 +135,6 @@ BEDROCK_DISS2 = """
 EQUILIBRIUM_PHASES
     Bedrock 0   {moles_bedrock} dissolve_only
     Pyrite  0   {moles_pyrite}  dissolve_only
-        -force_equality
 
 
 """
@@ -168,6 +178,9 @@ GAS_PHASE {name}
 """
 
 
+# The solids below are given without 14C. It is only needed if carbonate re-forms
+# as the bedrock dissolves, when radiocarbon_members() adds it.
+
 CALCITE_SS = """
 SOLID_SOLUTION 1 Calcite
     Calcite
@@ -187,14 +200,6 @@ SOLID_SOLUTION 1 Calcite
     -comp [44Ca][13C]O2[18O](s) 0
     -comp [44Ca][13C]O[18O]2(s) 0
     -comp [44Ca][13C][18O]3(s) 0
-    # -comp Ca[14C]O3(s) 0   # radiocarbon may cause non-convergence
-    # -comp Ca[14C]O2[18O](s) 0
-    # -comp Ca[14C]O[18O]2(s) 0
-    # -comp Ca[14C][18O]3(s) 0
-    # -comp [44Ca][14C]O3(s) 0
-    # -comp [44Ca][14C]O2[18O](s) 0
-    # -comp [44Ca][14C]O[18O]2(s) 0
-    # -comp [44Ca][14C][18O]3(s) 0            
 """
 
 ARAGONITE_SS = """
@@ -216,14 +221,6 @@ SOLID_SOLUTION 2 Aragonite
     -comp [44Ca][13C]O2[18O](s) 0
     -comp [44Ca][13C]O[18O]2(s) 0
     -comp [44Ca][13C][18O]3(s) 0
-    # -comp Ca[14C]O3(s) 0   # radiocarbon may cause non-convergence
-    # -comp Ca[14C]O2[18O](s) 0
-    # -comp Ca[14C]O[18O]2(s) 0
-    # -comp Ca[14C][18O]3(s) 0
-    # -comp [44Ca][14C]O3(s) 0
-    # -comp [44Ca][14C]O2[18O](s) 0
-    # -comp [44Ca][14C]O[18O]2(s) 0
-    # -comp [44Ca][14C][18O]3(s) 0 
 """
 
 SS_MG = """   # Mg components:
@@ -235,10 +232,6 @@ SS_MG = """   # Mg components:
     -comp Mg[13C]O2[18O](s) 0
     -comp Mg[13C]O[18O]2(s) 0
     -comp Mg[13C][18O]3(s) 0
-    # -comp Mg[14C]O3(s) 0
-    # -comp Mg[14C]O2[18O](s) 0
-    # -comp Mg[14C]O[18O]2(s) 0
-    # -comp Mg[14C][18O]3(s) 0
 
 """
 
@@ -251,10 +244,6 @@ SS_SR = """   # Sr components:
     -comp Sr[13C]O2[18O](s) 0
     -comp Sr[13C]O[18O]2(s) 0
     -comp Sr[13C][18O]3(s) 0
-    # -comp Sr[14C]O3(s) 0
-    # -comp Sr[14C]O2[18O](s) 0
-    # -comp Sr[14C]O[18O]2(s) 0
-    # -comp Sr[14C][18O]3(s) 0
 """
 
 SS_BA = """   # Ba components:
@@ -266,10 +255,6 @@ SS_BA = """   # Ba components:
     -comp Ba[13C]O2[18O](s) 0
     -comp Ba[13C]O[18O]2(s) 0
     -comp Ba[13C][18O]3(s) 0
-    # -comp Ba[14C]O3(s) 0
-    # -comp Ba[14C]O2[18O](s) 0
-    # -comp Ba[14C]O[18O]2(s) 0
-    # -comp Ba[14C][18O]3(s) 0    
 """
 
 SS_U = """   # U components:
@@ -281,9 +266,16 @@ SS_U = """   # U components:
     -comp UO2[13C]O2[18O](s) 0
     -comp UO2[13C]O[18O]2(s) 0
     -comp UO2[13C][18O]3(s) 0
-    # -comp UO2[14C]O3(s) 0
-    # -comp UO2[14C]O2[18O](s) 0
-    # -comp UO2[14C]O[18O]2(s) 0
-    # -comp UO2[14C][18O]3(s) 0    
 """
 
+def radiocarbon_members(solid_solution):
+    """Returns the 14C members of a solid solution: a copy of each 13C member,
+    with 14C in its place.
+
+    Members with 14C and more than one 18O are left out. They hold about 1 in
+    100,000 of the 14C, and are so rare that PHREEQC often fails with them.
+    """
+
+    lines = [line for line in solid_solution.split('\n') if '[13C]' in line
+             and '[18O]2' not in line and '[18O]3' not in line]
+    return '\n'.join(lines).replace('[13C]', '[14C]') + '\n'

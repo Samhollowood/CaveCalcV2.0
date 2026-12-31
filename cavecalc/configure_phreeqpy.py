@@ -6,6 +6,8 @@ run it. It is kept so that older instructions still work.
 """
 
 def main():
+    """Start PHREEQC. Returns 0 if it works and 1 if it does not."""
+
     try:
         from cavecalc.caves import load_phreeqc
         load_phreeqc()

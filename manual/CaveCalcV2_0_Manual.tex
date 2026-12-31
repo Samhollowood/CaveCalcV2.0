@@ -434,6 +434,40 @@ About half of the dissolved carbon would come from the soil and half from the ro
   \item \textbf{Open system} (a high \code{gas_volume}, such as 500): the water keeps exchanging with the soil gas. Its carbon ends up looking like the soil, and DCP is close to 0.
 \end{itemize}
 
+\subsection{What gas volume means}\label{sec:gasvolume}
+
+The input \code{gas_volume} is in litres of soil gas per kg of water. A value of 500 can look unrealistic, but it is not the gas sitting in the pores at one moment. It is \textbf{the total volume of soil gas that the water exchanges with while the bedrock dissolves}. It describes how open the system is.
+
+The values are large because soil gas holds little \ce{CO2}. One litre at 10,000 ppmv contains only 0.4 mmol, and dissolving 1 mmol of calcite uses about 1 mmol of \ce{CO2}. Respiration keeps replacing what is used. For example, temperate grassland soils release about 440 g of carbon per m\textsuperscript{2} each year \citep{raich2001}. If 300 mm of rain soaks in, that is about 120 mmol of \ce{CO2} per kg of water, or 300 litres of soil gas at 10,000 ppmv. Most of this escapes to the air, so it is an upper limit.
+
+With a small \code{gas_volume}, the rock uses up the \ce{CO2} and it is not replaced. The \pco{} of the water can then fall below \code{cave_pCO2}, so the water can't degas and no carbonate forms (\cref{tab:gasvolume}).
+
+\begin{table}[ht]
+\centering
+\caption{The effect of \code{gas_volume} with \code{soil_pCO2} at 10,000 ppmv. All other inputs are the defaults, so \code{cave_pCO2} is 1000 ppmv. \pco{}, Ca and DCP are for the water just after the bedrock has dissolved.}
+\label{tab:gasvolume}
+\small
+\begin{tabular}{@{}*{5}{>{\raggedleft\arraybackslash}p{2.35cm}}@{}}
+\toprule
+\head{\code{gas_volume} (L/kg)} & \head{\pco{} of the water (ppmv)} & \head{Ca (mmol/kg)} & \head{DCP (\%)} & \head{Calcite formed (mmol/kg)} \\ \midrule
+1 & 870 & 0.75 & 49.5 & 0 \\
+2 & 1940 & 0.99 & 46.3 & 0.21 \\
+10 & 6610 & 1.54 & 26.5 & 0.76 \\
+50 & 9150 & 1.73 & 8.0 & 0.96 \\
+500 & 9870 & 1.77 & 0.9 & 1.00 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+When you choose a value:
+
+\begin{itemize}
+  \item \textbf{Use DCP if you have it.} It is the proxy that depends most on \code{gas_volume}. In \cref{tab:gasvolume}, a DCP of 10\% needs about 40 L/kg.
+  \item \textbf{Read it together with \code{soil_pCO2}.} Gas with more \ce{CO2} goes further, so the same volume is more open. With 10 L/kg, DCP is 39\% at 3000 ppmv but 13\% at 50,000 ppmv.
+  \item \textbf{Small values need a high \code{soil_pCO2}.} With 1 L/kg, no calcite forms at 10,000 ppmv, but 1.6 mmol/kg forms at 50,000 ppmv.
+\end{itemize}
+
+This is a simplification. The model lets the water react with all of the gas at once, while real water meets it a little at a time.
+
 \subsection{Degassing and carbonate}
 
 When the water reaches air with less \ce{CO2}, the reaction above runs backwards: \ce{CO2} escapes and carbonate forms. The model removes a small part of the dissolved \ce{CO2} at a time, then lets carbonate form until the water is back at saturation. It repeats this until the water reaches \code{cave_pCO2}.
@@ -481,13 +515,15 @@ The input \code{kinetics_mode} changes how degassing and carbonate formation are
 \head{Mode} & \head{What it does} \\ \midrule
 \code{multi_step_degassing} (default) & Removes \ce{CO2} in small steps. Carbonate forms after each one, so the water stays close to saturation. \\
 \code{single_step_degassing} & The water meets a fixed volume of cave air and reaches equilibrium with it in one step. Uses all of the cave air inputs. You must set \code{cave_air_volume}, for example to 50. \\
-\code{allow_supersaturation} & Removes \ce{CO2} until the saturation index reaches \code{calcite_sat_limit}, and only then lets carbonate form. Repeats. \\
+\code{allow_supersaturation} & Removes \ce{CO2} until the saturation index reaches \code{calcite_sat_limit}, and only then lets carbonate form. Repeats until the water reaches \code{cave_pCO2}. \\
 \code{allow_supersaturation_max} & Removes all the \ce{CO2} it can first, and then lets carbonate form. Repeats if this releases more \ce{CO2}. \\
 \code{degas_only} & Degasses without forming any carbonate. \\
 \code{diss_only} & Stops after the bedrock has dissolved. \\ \bottomrule
 \end{tabularx}
 
 The last two form no carbonate, so they can't be used with the CDA. \citet{owen2018} discuss when each mode is useful.
+
+With \code{allow_supersaturation}, choose a \code{calcite_sat_limit} that the water can reach before it gets to \code{cave_pCO2}. Otherwise no carbonate forms, and CaveCalc prints a message to tell you. As a guide, the highest saturation index is a little below $\log_{10}(\text{\code{soil_pCO2}} / \text{\code{cave_pCO2}})$, and lower if \code{gas_volume} is small. With \code{soil_pCO2} at 10,000 ppmv and \code{cave_pCO2} at 1000 ppmv, it is about 0.9, so the default limit of 1 is too high.
 
 \subsection{Choosing the step size}\label{sec:stepsize}
 
@@ -681,7 +717,28 @@ Your value applies to whichever mineral is forming, and stays the same at every 
 
 \subsection{Re-precipitation}
 
-Set \code{reprecip} to \code{True} to let carbonate form again while the bedrock is still dissolving. The new carbonate takes its isotopes from the water, so this lets more exchange happen between the water and the rock. It can't be used with calcite bedrock and an aragonite speleothem.
+Set \code{reprecip} to \code{True} to let carbonate form again while the bedrock is still dissolving. The new carbonate takes carbon from the water, and more bedrock dissolves to replace it. The water therefore swaps its carbon with the rock, which raises \dC{} and DCP.
+
+The input \code{bedrock} now matters, because it sets how much rock the water can exchange with (\cref{tab:reprecip}). The default of 10 mol gives almost complete exchange and a DCP close to 100\%. Use a small value for realistic results.
+
+\begin{table}[ht]
+\centering
+\caption{The water after the bedrock has dissolved, for different amounts of calcite bedrock. All other inputs are the defaults.}
+\label{tab:reprecip}
+\small
+\begin{tabular}{@{}llRR@{}}
+\toprule
+\head{\code{reprecip}} & \head{\code{bedrock} (moles)} & \head{\dC{} (\textperthousand)} & \head{DCP (\%)} \\ \midrule
+\code{False} & 10 & $-$16.3 & 19.7 \\ \midrule
+\code{True} & 0.003 & $-$15.3 & 25.7 \\
+\code{True} & 0.01 & $-$10.5 & 53.5 \\
+\code{True} & 0.03 & $-$6.3 & 77.6 \\
+\code{True} & 0.1 & $-$3.8 & 92.0 \\
+\code{True} & 10 & $-$2.3 & 99.9 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+With dolomite bedrock, much less carbonate forms again, and the amount of bedrock makes little difference. The carbonate that forms again is the same mineral as the speleothem. This option can't be used with calcite bedrock and an aragonite speleothem, because aragonite is more soluble than calcite and can't form there.
 
 % ====================================================================
 \section{Understanding the results}\label{sec:outputs}
@@ -1228,7 +1285,8 @@ Set \code{phreeqc_log_file} to \code{True} to save what CaveCalc sends to PHREEQ
 \head{File or folder} & \head{Contents} \\ \midrule
 \code{cavecalc/caves.py} & The core chemistry, and the link to PHREEQC \\
 \code{cavecalc/forward_models.py} & Runs and saves batches of models \\
-\code{cavecalc/util.py} & Reads the database, processes results and runs the CDA \\
+\code{cavecalc/cda.py} & The Carbonate Data Analyser (CDA) \\
+\code{cavecalc/util.py} & Reads the database and processes results \\
 \code{cavecalc/analyse.py} & Loads and plots results \\
 \code{cavecalc/setter.py} & Checks inputs and builds combinations of them \\
 \code{cavecalc/data/} & Default inputs, input limits and the databases \\
@@ -1236,7 +1294,7 @@ Set \code{phreeqc_log_file} to \code{True} to save what CaveCalc sends to PHREEQ
 \code{API_model/}, \code{examples/}, \code{scripts/} & Scripts to copy, examples, and the files that open the window \\ \bottomrule
 \end{tabularx}
 
-To understand the code, start with the \code{run} function of the \code{Simulator} class in \code{caves.py}, which runs the stages of \cref{sec:how} in order.
+To understand the code, start with the \code{run} function of the \code{Simulator} class in \code{caves.py}, which runs the stages of \cref{sec:how} in order. For the CDA, start with \code{run_CDA} in \code{cda.py}. The match rule is in \code{is_match}, in the same file.
 
 To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} in \code{cavecalc/data}, and to \code{mapping.py} and \code{layout.py} in \code{cavecalc/gui}.
 
@@ -1259,7 +1317,7 @@ My changes, or an update, made no difference & Run \code{pip install .} again, a
 \begin{tabularx}{\textwidth}{@{}L{5.2cm}X@{}}
 \toprule
 \head{Problem} & \head{Try this} \\ \midrule
-No carbonate forms & The water must have more \ce{CO2} than the cave air. Raise \code{soil_pCO2} or \code{gas_volume}, or lower \code{cave_pCO2}. \\
+No carbonate forms & The water must have more \ce{CO2} than the cave air. Raise \code{soil_pCO2} or \code{gas_volume}, or lower \code{cave_pCO2}. With \code{allow_supersaturation}, try a lower \code{calcite_sat_limit} too (\cref{sec:modes}). \\
 All my trace elements are 0 & Set a bedrock or soil value for each one. \\
 \dO{} is about 30\pmil{} out & The rainfall and the measurements are on different scales. See \cref{sec:scale}. \\
 PHREEQC gives an error, or says it has not converged & One of the inputs is probably extreme. Check that oxygen is a fraction and that your partition coefficients are realistic. If you are using \code{single_step_degassing}, try a slightly different \code{cave_air_volume}. \\
@@ -1314,7 +1372,7 @@ If none of this helps, open an issue at \url{https://github.com/Samhollowood/Cav
 If you use CaveCalcV2.0, please cite it:
 
 \begin{quote}
-Hollowood, S. (2026). \emph{CaveCalcV2.0} (version 2.0) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799170}{doi:10.5281/zenodo.25799170}
+Hollowood, S. (2026). \emph{CaveCalcV2.0} (version 2.0.1) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799169}{doi:10.5281/zenodo.25799169}
 \end{quote}
 
 Please also cite the original model, \citet{owen2018}. If the published fractionation factors or partition coefficients are important to your work, cite the studies in \cref{tab:frac,tab:parts} too.
@@ -1348,6 +1406,7 @@ Samuel J. Hollowood is funded by a UKRI NERC DTP Award (NE/S007474/1) and gratef
 \bibitem[Owen et al.(2016)Owen, Day, Hu, Liu, Pointing, Bl\"attler, and Henderson]{owen2016} Owen, R.A., Day, C.C., Hu, C.-Y., Liu, Y.-H., Pointing, M.D., Bl\"attler, C.L. and Henderson, G.M. (2016). Calcium isotopes in caves as a proxy for aridity: Modern calibration and application to the 8.2 kyr event. \emph{Earth and Planetary Science Letters}, 443, 129--138. \href{https://doi.org/10.1016/j.epsl.2016.03.027}{doi:10.1016/j.epsl.2016.03.027}
 \bibitem[Owen et al.(2018)Owen, Day, and Henderson]{owen2018} Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry \& isotopes. \emph{Computers \& Geosciences}, 119, 115--122. \href{https://doi.org/10.1016/j.cageo.2018.06.011}{doi:10.1016/j.cageo.2018.06.011}
 \bibitem[Parkhurst and Appelo(2013)]{parkhurst2013} Parkhurst, D.L. and Appelo, C.A.J. (2013). Description of input and examples for PHREEQC version 3. \emph{U.S. Geological Survey Techniques and Methods}, book 6, chapter A43. \href{https://doi.org/10.3133/tm6A43}{doi:10.3133/tm6A43}
+\bibitem[Raich and Schlesinger(2001)]{raich2001} Raich, J.W. and Schlesinger, W.H. (2001). Global annual soil respiration data (Raich and Schlesinger 1992). ORNL DAAC, Oak Ridge, Tennessee. \href{https://doi.org/10.3334/ORNLDAAC/622}{doi:10.3334/ORNLDAAC/622}
 \bibitem[Romanek et al.(1992)Romanek, Grossman, and Morse]{romanek1992} Romanek, C.S., Grossman, E.L. and Morse, J.W. (1992). Carbon isotopic fractionation in synthetic aragonite and calcite: Effects of temperature and precipitation rate. \emph{Geochimica et Cosmochimica Acta}, 56(1), 419--430. \href{https://doi.org/10.1016/0016-7037(92)90142-6}{doi:10.1016/0016-7037(92)90142-6}
 \bibitem[Zhang et al.(1995)Zhang, Quay, and Wilbur]{zhang1995} Zhang, J., Quay, P.D. and Wilbur, D.O. (1995). Carbon isotope fractionation during gas-water exchange and dissolution of \ce{CO2}. \emph{Geochimica et Cosmochimica Acta}, 59(1), 107--114. \href{https://doi.org/10.1016/0016-7037(95)91550-D}{doi:10.1016/0016-7037(95)91550-D}
 \end{thebibliography}
@@ -1408,8 +1467,8 @@ These are all of the inputs, grouped by what they describe. ``Database'' means t
 \texttt{bedrock\_\allowbreak{}BaCa} & Ba/Ca of the bedrock. & mmol/mol & 0 & Site specific \\
 \texttt{bedrock\_\allowbreak{}UCa} & U/Ca of the bedrock. & mmol/mol & 0 & Site specific \\
 \grouprow{Dissolving the bedrock}
-\texttt{gas\_\allowbreak{}volume} & Soil gas in contact with the water while bedrock dissolves. 0 is a closed system. Higher is more open. & L per kg of water & 10 & 0 to 500 \\
-\texttt{bedrock} & Amount of bedrock available. The default is far more than the water can dissolve. & moles & 10 & 10 \\
+\texttt{gas\_\allowbreak{}volume} & Total soil gas that the water exchanges with while bedrock dissolves. 0 is a closed system. Higher is more open. See \cref{sec:gasvolume}. & L per kg of water & 10 & 0 to 500 \\
+\texttt{bedrock} & Amount of bedrock available. The default is far more than the water can dissolve. Use less if \code{reprecip} is \code{True}. & moles & 10 & 10 \\
 \texttt{bedrock\_\allowbreak{}pyrite} & Pyrite in the bedrock. Needs \code{soil_O2} above 0 to react. & moles & 0 & Site specific \\
 \texttt{reprecip} & Lets carbonate form again while the bedrock dissolves (\code{True} or \code{False}). &  & \texttt{False} &  \\
 \grouprow{Cave air}
@@ -1428,7 +1487,7 @@ These are all of the inputs, grouped by what they describe. ``Database'' means t
 \grouprow{How the model runs}
 \texttt{kinetics\_\allowbreak{}mode} & How degassing and precipitation happen (see \cref{sec:modes}). &  & \texttt{'multi\_\allowbreak{}step\_\allowbreak{}degassing'} &  \\
 \texttt{co2\_\allowbreak{}decrement} & Fraction of the dissolved \ce{CO2} removed at each step. Smaller is more precise and slower. & fraction & 0.5 & 0.05 to 0.5 \\
-\texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit} & Saturation index that triggers carbonate. Only for \code{allow_supersaturation}. &  & 1 &  \\
+\texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit} & Saturation index that triggers carbonate. Only for \code{allow_supersaturation}. See \cref{sec:modes}. &  & 1 &  \\
 \grouprow{Carbonate Data Analyser}
 \texttt{user\_\allowbreak{}filepath} & Your measured data file. The CDA runs if this is set. &  & Blank &  \\
 \texttt{tolerance\_\allowbreak{}d13C} & Largest allowed difference for \dC{}. & \textperthousand{} & 1 &  \\

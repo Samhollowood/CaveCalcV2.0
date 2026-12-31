@@ -27,7 +27,7 @@ setup(
     author='Samuel Hollowood',
     author_email='samuel.hollowood@earth.ox.ac.uk',
     url='https://www.earth.ox.ac.uk/people/samuel-hollowood',
-    version='2.0',
+    version='2.0.1',
     packages=['cavecalc', 'cavecalc.data', 'cavecalc.gui'],
     package_data={'cavecalc.data': ['*.dat'], 'cavecalc.gui': ['*.txt']},
     scripts=['scripts/cc_input_gui.py', 'scripts/cc_output_gui.py'],

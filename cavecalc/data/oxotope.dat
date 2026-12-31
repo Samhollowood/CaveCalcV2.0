@@ -7673,13 +7673,13 @@ Mg[14C]O3(s)
     Mg[14C]O3(s) + Calcite(s) = MgCO3(s) + Ca[14C]O3(s)
 
 Mg[14C]O2[18O](s)
-    MgCO2[18O](s) + Calcite(s) = MgCO3(s) + CaCO2[18O](s)
+    Mg[14C]O2[18O](s) + Calcite(s) = MgCO3(s) + Ca[14C]O2[18O](s)
 
 Mg[14C]O[18O]2(s)
-    MgCO2[18O](s) + Calcite(s) = MgCO3(s) + CaCO2[18O](s)
+    Mg[14C]O[18O]2(s) + Calcite(s) = MgCO3(s) + Ca[14C]O[18O]2(s)
 
 Mg[14C][18O]3(s)
-    MgCO2[18O](s) + Calcite(s) = MgCO3(s) + CaCO2[18O](s)
+    Mg[14C][18O]3(s) + Calcite(s) = MgCO3(s) + Ca[14C][18O]3(s)
 
 
 SrCO3(s)
@@ -7711,13 +7711,13 @@ Sr[14C]O3(s)
     Sr[14C]O3(s) + Calcite(s) = SrCO3(s) + Ca[14C]O3(s)
 
 Sr[14C]O2[18O](s)
-    SrCO2[18O](s) + Calcite(s) = SrCO3(s) + CaCO2[18O](s)
+    Sr[14C]O2[18O](s) + Calcite(s) = SrCO3(s) + Ca[14C]O2[18O](s)
 
 Sr[14C]O[18O]2(s)
-    SrCO2[18O](s) + Calcite(s) = SrCO3(s) + CaCO2[18O](s)
+    Sr[14C]O[18O]2(s) + Calcite(s) = SrCO3(s) + Ca[14C]O[18O]2(s)
 
 Sr[14C][18O]3(s)
-    SrCO2[18O](s) + Calcite(s) = SrCO3(s) + CaCO2[18O](s)
+    Sr[14C][18O]3(s) + Calcite(s) = SrCO3(s) + Ca[14C][18O]3(s)
 
 
 BaCO3(s)
@@ -7749,13 +7749,13 @@ Ba[14C]O3(s)
     Ba[14C]O3(s) + Calcite(s) = BaCO3(s) + Ca[14C]O3(s)
 
 Ba[14C]O2[18O](s)
-    BaCO2[18O](s) + Calcite(s) = BaCO3(s) + CaCO2[18O](s)
+    Ba[14C]O2[18O](s) + Calcite(s) = BaCO3(s) + Ca[14C]O2[18O](s)
 
 Ba[14C]O[18O]2(s)
-    BaCO2[18O](s) + Calcite(s) = BaCO3(s) + CaCO2[18O](s)
+    Ba[14C]O[18O]2(s) + Calcite(s) = BaCO3(s) + Ca[14C]O[18O]2(s)
 
 Ba[14C][18O]3(s)
-    BaCO2[18O](s) + Calcite(s) = BaCO3(s) + CaCO2[18O](s)
+    Ba[14C][18O]3(s) + Calcite(s) = BaCO3(s) + Ca[14C][18O]3(s)
 
 # 44Ca into Calcite
 [44Ca]CO3(s)

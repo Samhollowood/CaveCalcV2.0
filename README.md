@@ -2,7 +2,7 @@
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25799170.svg)](https://doi.org/10.5281/zenodo.25799170)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25799169.svg)](https://doi.org/10.5281/zenodo.25799169)
 ![Github Release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0?include_prereleases&tag=Beta)
 
 CaveCalcV2.0 models the chemistry of cave dripwater and speleothems (stalagmites and other cave carbonates). You describe the soil, bedrock and cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
@@ -183,7 +183,7 @@ Things to know:
 - **Pyrite** (`bedrock_pyrite`, in moles) needs oxygen in the soil gas to react, so set `soil_O2` above 0 as well.
 - **Radiocarbon and DCP:** DCP is calculated relative to `atm_R14C`. Either leave `atm_R14C` at 100 and enter `soil_R14C` relative to it (95 means 5% less than the atmosphere), or enter real values for both. Don't change only `atm_R14C`.
 - **Atmosphere inputs** (`atm_pCO2`, `atm_d13C`, `atm_O2`) only matter if `atmo_exchange` is above 0. This is the fraction of atmosphere mixed into the soil gas, from 0 to 1. `atm_d18O` and `atm_R14C` are different and are always used.
-- **Re-precipitation** (`reprecip`) lets carbonate form again while the bedrock dissolves. It can't be used with calcite bedrock and an aragonite speleothem.
+- **Re-precipitation** (`reprecip`) lets carbonate form again while the bedrock dissolves, so the water exchanges carbon with the rock. This raises d13C and DCP. `bedrock` then sets how much rock the water can exchange with. The default of 10 mol gives almost complete exchange and a DCP close to 100%, so use a small value such as 0.003 to 0.1. It can't be used with calcite bedrock and an aragonite speleothem.
 - **Step size:** `co2_decrement` is the fraction of dissolved CO2 removed at each step (default 0.5). Smaller values, such as 0.1, give more precise d13C but take longer.
 - **Degassing style:** `kinetics_mode` changes how degassing and precipitation happen. The default is `'multi_step_degassing'`. See Owen et al. (2018) for the others. The other cave air inputs (`cave_d13C`, `cave_d18O`, `cave_R14C`, `cave_O2`, `cave_air_volume`) are only used by `'single_step_degassing'`.
 
@@ -442,7 +442,7 @@ e.save_all_mat('my_results')
 | My changes or an update made no difference | Run `pip install .` again, and use a new output folder. |
 | The CDA finds no matches | Check that rainfall d18O is in VPDB. Check that bedrock values are set for every trace element you measured. Then widen your input ranges or tolerances. |
 | The CDA says the folder holds results for different data | Your measured data has changed. Use a new output folder. |
-| No carbonate forms | `soil_pCO2` must be high enough for the water to degas in the cave. Raise `soil_pCO2` or lower `cave_pCO2`. |
+| No carbonate forms | `soil_pCO2` must be high enough for the water to degas in the cave. Raise `soil_pCO2` or lower `cave_pCO2`. With `allow_supersaturation`, try a lower `calcite_sat_limit` too. |
 | PHREEQC gives an error, or says it has not converged | One of the inputs is probably extreme. Check that oxygen is a fraction and that partition coefficients are realistic. |
 
 ## For developers
@@ -451,7 +451,8 @@ e.save_all_mat('my_results')
 |---|---|
 | `cavecalc/caves.py` | The core chemistry, and the link to PHREEQC |
 | `cavecalc/forward_models.py` | Runs and saves batches of models |
-| `cavecalc/util.py` | Reads the database, processes results and runs the CDA |
+| `cavecalc/cda.py` | The Carbonate Data Analyser (CDA) |
+| `cavecalc/util.py` | Reads the database and processes results |
 | `cavecalc/analyse.py` | Loads and plots results |
 | `cavecalc/setter.py` | Checks inputs and builds combinations of them |
 | `cavecalc/data/` | Default inputs, input limits and the `calcite.dat` and `aragonite.dat` databases |
@@ -464,7 +465,7 @@ To add a new input, add it to `cavecalc/data/defaults.py`, `cavecalc/data/types_
 
 If you use CaveCalcV2.0, please cite it:
 
-- Hollowood, S. (2026). CaveCalcV2.0 (version 2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799170
+- Hollowood, S. (2026). CaveCalcV2.0 (version 2.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799169
 
 Please also cite the original model:
 

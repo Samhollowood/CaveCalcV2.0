@@ -10,13 +10,15 @@ Package structure:
     /caves.py           - Core geochemical code & IPhreeqc IO
     /forward_models.py  - High-level scripting of Cavecalc models.
     /setter.py          - Utility code to generate model settings.
-    /util.py            - Utility code largely relating to file IO.
+    /cda.py             - The Carbonate Data Analyser (CDA).
+    /util.py            - Database reading, output processing and file IO.
     /analyse.py         - Analysis and processing of model output.
     /gui/
         /__init__.py
         /gui.py         - GUI Programming
         /layout.py      - Layout data for GUI
         /mapping.py     - Name mapping for gui.py and setter.py
+        /tooltips.py    - Help text for the input window
     /data/
         /__init__.py
         /defaults.py           - default model input parameters

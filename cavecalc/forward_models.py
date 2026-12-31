@@ -3,7 +3,7 @@ use-cases, cavecalc Models should be run using the ForwardModels class.
 
 Classes defined here:
     ForwardModels
-    
+
 Functions defined here:
     run_a_model
     run_async
@@ -18,22 +18,21 @@ import multiprocessing as mp
 import pickle
 # my modules
 import cavecalc.caves as ccv
-import cavecalc.util as ccu
-from cavecalc.setter import SettingsObject, SettingsMaker
-from copy import deepcopy
+import cavecalc.cda as cda
+from cavecalc.setter import SettingsMaker
 import gc
 import cavecalc.analyse as cca
 
 def run_a_model(SO):
     """Run a single cavecalc model.
-    
+
     Args:
         SO (SettingsObject): A SettingsObject describing model input.
     Returns:
         (r, id) where r is the model results dict and id is the 'id' parameter
         in settings. If the model raises an error, (None, id) is returned.
     """
-    
+
     i = SO.id
     try:
         sim = ccv.Simulator(SO.dict(), i)
@@ -47,84 +46,85 @@ def run_a_model(SO):
     del sim
     gc.collect()  # Manually trigger garbage collection to free memory
     return (r, i)
-        
+
 def run_async(SO_list):
     """Run multiple models in parallel.
-    
+
     Each model runs in its own process. On Windows and Mac, scripts that use
     this must start with: if __name__ == '__main__':
-    
+
     Args:
         SO_list: A list SettingsObjects, e.g. from a SettingsMaker
     Returns:
-        A list of (r, id) tuples. r is the model results dict and id is the 
+        A list of (r, id) tuples. r is the model results dict and id is the
         'id' parameter in the settings dict.
     """
-    
+
     # start each process in the current (output) directory
     with mp.Pool(initializer=os.chdir, initargs=(os.getcwd(),)) as pool:
         results = [pool.apply_async(run_a_model, (e,)) for e in SO_list]
         r = [res.get() for res in results]
     r2 = sorted(r, key=lambda tup: tup[1]) # sort by model id
     return r2
-    
+
 def run_linear(SO_list):
     """Runs multiple models in sequence.
-    
+
     Args:
         SO_list: A list SettingsObjects, e.g. from a SettingsMaker
     Returns:
-        A list of (r, id) tuples. r is the model results dict and id is the 
+        A list of (r, id) tuples. r is the model results dict and id is the
         'id' parameter in the settings dict.
-    """    
-    
+    """
+
     return [run_a_model(e) for e in SO_list]
 
 
 class ForwardModels(object):
     """Runs Cavecalc models.
-    
+
     Handles generation and checking of settings suites, and saving of bundled
-    model output. This class provides a flexible interface to cavecalc.caves 
-    (the module which actually runs the models), and is the preferred method 
+    model output. This class provides a flexible interface to cavecalc.caves
+    (the module which actually runs the models), and is the preferred method
     of running models.
     """
-    
+
     def __init__(self, settings=None, output_dir=None):
         """Initialise the object and process settings.
-        
+
         Args:
-            settings (SO): Model input parameters. See defaults.txt for 
+            settings (SO): Model input parameters. See defaults.txt for
                              options.
             settings_file: If no settings arg is given, settings may be loaded
                            from a file.
             output_dir: (Optional) Specify path to directory for saving files.
                         By default, files are saved to the current directory.
         """
-        
+
         self.done_input = []
         self.done_results = []
-        
+
         # Get settings objects
-        if settings:    
+        if settings:
             self.input = SettingsMaker(**settings).settings()
-        else:           
+        else:
             self.input = SettingsMaker().settings()
 
 
-        if output_dir:  
-            if not os.path.isdir(output_dir): 
+        if output_dir:
+            if not os.path.isdir(output_dir):
                 os.makedirs(output_dir, exist_ok=True)  # Create nested dirs safely
             self.output_dir = output_dir
         else: self.output_dir=os.getcwd()
 
 
-
     def _check_previous_saves(self, interactive=False, use_by_default=True):
         """Checks output directory for existing output and prompts the user
         to decide whether they want to use it or not."""
-        
+
         def dict_find(SO, list_of_SOs):
+            """Return the position of a model with the same settings, or None."""
+
             for i, s in enumerate(list_of_SOs):
                 # check keys are equal
                 if SO.dict().keys() != s.dict().keys():
@@ -137,12 +137,12 @@ class ForwardModels(object):
                         equal = False
                 if equal:
                     return i
-            return None 
-        
+            return None
+
         try:
             with open(os.path.join(self.output_dir, 'settings.pkl'), 'rb') as f:
                 prev_input = pickle.load(f)
-                
+
             with open(os.path.join(self.output_dir, 'results.pkl'), 'rb') as f:
                 prev_results = pickle.load(f)
         except FileNotFoundError:
@@ -150,11 +150,11 @@ class ForwardModels(object):
 
         if (prev_input is None) or (prev_results is None):
             return
-        
+
         new_input = []
         done_input = []
         done_results = []
-        
+
         for s in self.input:
             i = dict_find(s, prev_input)
             if i is None:
@@ -164,11 +164,11 @@ class ForwardModels(object):
                 done_results.append(prev_results[i])
 
         print("Previous model output detected for selected input settings.")
-        
+
         if interactive == True:
             a = ''
             while a == '':
-                print( "%i out of %i models appear to be repeated." % 
+                print( "%i out of %i models appear to be repeated." %
                        (len(done_input), len(self.input)))
                 a = input("Re-use old output for these models (y/n)? ")
                 if a.capitalize() == 'Y':
@@ -177,16 +177,16 @@ class ForwardModels(object):
                     reuse = False
                 else:
                     a = ''
-                
+
         else:
-            print("%i out of %i models are repeats." % 
+            print("%i out of %i models are repeats." %
                        (len(done_input), len(self.input)))
             if use_by_default:
                 print("Re-using old calculations where available.")
             else:
                 print("Re-running all models")
             reuse = use_by_default
-        
+
         if reuse:
             self.input = new_input
             self.done_input = done_input
@@ -195,22 +195,21 @@ class ForwardModels(object):
     def run_models(self, mode='Serial', **kwargs):
         """Run models for all parameter sets loaded into the object. Output is
         added to self.results as a list of (r, id) tuples."""
-        
+
         for setting in self.input:
             if hasattr(setting, "dict"):
                 setting_dict = setting.dict()
                 user_filepath = setting_dict.get('user_filepath')
-                    
-                if user_filepath:  # Ensures it's defined and not an empty string 
-                    print("CDA is initialized!") 
+
+                if user_filepath:  # Ensures it's defined and not an empty string
+                    print("CDA is initialized!")
                     break  # Exit loop after the first confirmation
 
-            
-        
+
         # Stop now if any model cannot be run
         for setting in self.input:
             ccv.check_reprecip(setting.dict())
-        
+
         # CDA: check the measured data and output folder before running models
         cda_ready = True
         for setting in self.input:
@@ -222,18 +221,18 @@ class ForwardModels(object):
         if len(paths) > 1:
             raise ValueError("CDA: use one measured data file per output folder.")
         for path in paths:
-            cda_ready = ccu.prepare_CDA(path, self.output_dir)
-        
+            cda_ready = cda.prepare_CDA(path, self.output_dir)
+
         if paths and mode.capitalize() == 'Parallel':
             print("The CDA writes to shared files, so models will run one at a time.")
             mode = 'Serial'
-        
+
         # Saved models are only re-used if their CDA results are saved too
         if cda_ready:
             self._check_previous_saves(**kwargs)
         ret_dir = os.getcwd()
         print("Models to run:\t%s" % len(self.input))
-        
+
         try:
             os.chdir(self.output_dir)
             if mode.capitalize() == 'Serial':  # Run models in order
@@ -242,7 +241,7 @@ class ForwardModels(object):
                 results = run_async(self.input)
             else:
                 raise ValueError("Mode not recognised. Use serial / parallel")
-            
+
             # Leave out any models that did not work, and keep the rest
             worked = [r is not None for (r, i) in results]
             if results and not any(worked) and not self.done_results:
@@ -253,13 +252,13 @@ class ForwardModels(object):
                     "results." % (worked.count(False), len(worked)))
             self.results = [r for r, ok in zip(results, worked) if ok]
             self.input = [s for s, ok in zip(self.input, worked) if ok]
-            
+
             # Add re-used output, if any
             self.results.extend(self.done_results)
             self.input.extend(self.done_input)
-            
+
             # Handle user_filepath logic if it exists in settings
-            
+
         finally:
             os.chdir(ret_dir)
 
@@ -321,7 +320,7 @@ class ForwardModels(object):
         # Print the full absolute output directory path
         full_output_dir = os.path.abspath(self.output_dir)
         print(f"Results and settings have been saved in: {full_output_dir}")
-        
+
         # Handle user_filepath logic if it exists in settings
         extracted_values = {}
         for setting in self.input:
@@ -342,24 +341,21 @@ class ForwardModels(object):
             except Exception:
                 print("CDA not initialized or no matches: No CDA plots generated.")
 
-           
-    
 
-        
     def _save_results_table(self, new, setting_names):
         """Add models to settings_results.csv without repeating any.
-        
+
         Models already in the file are kept. If a model with the same settings
         is saved again, it replaces the earlier copy. Models are numbered in
         the order they appear.
-        
+
         Args:
             new (DataFrame): One row per step of each model.
             setting_names (list): Names of the columns that hold settings.
         """
-        
+
         path = os.path.join(self.output_dir, 'settings_results.csv')
-        
+
         if os.path.exists(path):
             # work with text, so that saved numbers are not altered
             as_text = dict(dtype=str, keep_default_na=False)
@@ -383,19 +379,5 @@ class ForwardModels(object):
                 # every model starts with the 'initial_water' step
                 number = (new['step_desc'] == 'initial_water').cumsum()
                 new['Model'] = ['Model_%i' % n for n in number]
-        
+
         new.to_csv(path, index=False)
-    
-    def _debug(self, i):
-        """Runs the specified model and saves the pq_input_log file for 
-        debugging. The input log file may be run directly by PHREEQC.
-        
-        Args:
-            i: Index position in self.input to re-run in debug mode.
-        """
-        s_debug = self.input[i]
-        s_debug.set(phreeqc_log_file=True)
-        
-        dbug = ccv.Simulator(s_debug, id=i)
-        dbug.run()
- 

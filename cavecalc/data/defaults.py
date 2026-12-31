@@ -47,7 +47,7 @@ bedrock_mineral =      'Calcite'    # Bedrock mineralogy ('Calcite' or 'Dolomite
 bedrock =              10   # moles bedrock (defaults to excess)
 bedrock_pyrite =       0	        # moles of pyrite present during bedrock dissolution
 gas_volume =		   10	# Volume of soil gas present during bedrock dissolution (L/kg water)
-reprecip =             False    # Allow calcite re-precipitation during bedrock dissolution
+reprecip =             False    # Allow carbonate to form again during bedrock dissolution
 
 
 # Cave Air
@@ -65,7 +65,7 @@ precipitate_mineralogy = 'Calcite' #Speleothem mineralogy
 
 # Scripting Options
 co2_decrement =        0.5    # Fraction of CO2(aq) removed on each degassing step
-calcite_sat_limit =    1      # Only used if kinetics_mode = 'allow_supersaturation'. CaCO3 only precipitates when saturation index exceeds this value. 
+calcite_sat_limit =    1      # Only used if kinetics_mode = 'allow_supersaturation'. CaCO3 only precipitates when saturation index exceeds this value. If the water reaches cave_pCO2 first, none forms.
 
 # Additional PHREEQC output
 # SELECTED_OUTPUT (model-essential outputs are set in phreeqc_templates.py)

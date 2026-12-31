@@ -17,7 +17,7 @@
     4: IO Settings
     5: Aragonite Mode
 
-    
+
 Type:
     A: Text-with-range
     B: Text without range
@@ -79,7 +79,7 @@ user_filepath =   (1, 'E')
 tolerance_d13C = (1, 'A')
 tolerance_d18O = (1, 'A')
 tolerance_DCP = (1, 'A')
-tolerance_d44Ca = (1, 'A') 
+tolerance_d44Ca = (1, 'A')
 tolerance_MgCa =(1, 'A')
 tolerance_SrCa = (1, 'A')
 tolerance_BaCa = (1, 'A')
@@ -93,4 +93,3 @@ D_SrCa =        (19, 'A')
 D_BaCa =        (19, 'A')
 D_UCa =         (19, 'A')
 D_44Ca =        (19, 'A')
-
