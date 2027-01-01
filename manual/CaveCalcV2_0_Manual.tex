@@ -146,7 +146,7 @@
   \node[anchor=west,text=white!85!cave,font=\sffamily\large,align=left] at ([xshift=2.45cm,yshift=-9.9cm]current page.north west)
     {Modelling the chemistry of cave dripwater and speleothems,\\[3pt] and finding the conditions that explain your measurements};
   \node[anchor=south west,text=cave,font=\sffamily\large,align=left] at ([xshift=2.45cm,yshift=2.6cm]current page.south west)
-    {\textbf{Samuel J. Hollowood}\\[4pt] Department of Earth Sciences, University of Oxford\\[4pt] December 2026\\[10pt]
+    {\textbf{Samuel J. Hollowood}\\[4pt] Department of Earth Sciences, University of Oxford\\[4pt] January 2027\\[10pt]
      \normalsize\url{https://github.com/Samhollowood/CaveCalcV2.0}};
 \end{tikzpicture}
 \end{titlepage}
@@ -176,9 +176,11 @@ CaveCalcV2.0 is modified from CaveCalc version 1 by Robert Owen \citep{owen2018}
 
 The speleothem can be calcite or aragonite, and the bedrock can be calcite, dolomite or aragonite.
 
-\subsection{Two ways to use it}
+\subsection{Three ways to use it}
 
 You can use the \textbf{window} (the graphical user interface, or GUI), where you fill in boxes and click buttons. No programming is needed. You can also write short \textbf{Python scripts}, which are easier to repeat, share and adapt. Both run the same model and give the same results.
+
+To try CaveCalc without installing anything, open the \href{https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main?urlpath=lab\%2Ftree\%2Fexamples\%2Fquick_start.ipynb}{quick start in your browser}. It can take a few minutes to load. It runs some models, draws a graph and compares CaveCalc with example data.
 
 \subsection{Where to start}
 
@@ -219,18 +221,7 @@ You need \textbf{Python 3.10 or newer}. If you don't have Python, \href{https://
 
 Open \textbf{Anaconda Prompt} (Windows) or \textbf{Terminal} (Mac and Linux) and follow the steps below.
 
-\subsection{Step 1: download the code}
-
-If you have \href{https://git-scm.com/downloads}{Git}, type:
-
-\begin{shell}
-git clone https://github.com/Samhollowood/CaveCalcV2.0.git
-cd CaveCalcV2.0
-\end{shell}
-
-Without Git, go to \url{https://github.com/Samhollowood/CaveCalcV2.0}, click the green \gui{Code} button, choose \gui{Download ZIP} and unzip it. Then use \code{cd} followed by the location of the unzipped folder to move into it.
-
-\subsection{Step 2: make a separate environment (recommended)}
+\subsection{Step 1: make a separate environment}
 
 An environment keeps CaveCalc apart from your other Python projects, so that they can't interfere with each other.
 
@@ -239,19 +230,33 @@ conda create -n cavecalc python=3.12
 conda activate cavecalc
 \end{shell}
 
-Type \code{conda activate cavecalc} each time you open a new window to use CaveCalc.
-
-\subsection{Step 3: install CaveCalc}
-
-The full stop at the end is part of the command. It means ``the folder I am in''.
+\subsection{Step 2: install CaveCalc}
 
 \begin{shell}
-pip install .
+pip install cavecalc
 \end{shell}
 
 This also installs the other packages that CaveCalc uses, including PHREEQC, which does the water chemistry. You don't need to install PHREEQC or its COM server yourself.
 
-\subsection{Step 4: check that it works}
+\subsection{Step 3: open it}
+
+\begin{shell}
+cavecalc
+\end{shell}
+
+The CaveCalc window should appear. Next time, you only need \code{conda activate cavecalc} and then \code{cavecalc}.
+
+If something went wrong, see \cref{sec:problems}.
+
+\subsection{Getting the example scripts}\label{sec:download}
+
+The example scripts and data come with the full download. Go to \url{https://github.com/Samhollowood/CaveCalcV2.0}, click the green \gui{Code} button, choose \gui{Download ZIP} and unzip it. If you have \href{https://git-scm.com/downloads}{Git}, you can use this instead:
+
+\begin{shell}
+git clone https://github.com/Samhollowood/CaveCalcV2.0.git
+\end{shell}
+
+Use \code{cd} followed by the location of the folder to move into it. Then try the first example:
 
 \begin{shell}
 cd examples
@@ -260,14 +265,17 @@ python example1.py
 
 A graph of \dC{} against Ca concentration should appear. Close it to finish.
 
-If something went wrong, see \cref{sec:problems}.
-
 \subsection{Updating to a newer version}
 
-Download the new code (\code{git pull}, or a new ZIP file). Then run \code{pip install .} again inside the folder, and use a new output folder for your next models.
+\begin{shell}
+conda activate cavecalc
+pip install --upgrade cavecalc
+\end{shell}
+
+Use a new output folder for your next models.
 
 \begin{important}[Python keeps its own copy of CaveCalc]
-When you install CaveCalc, Python copies it. If you change or update the files in the folder, nothing changes in your models until you run \code{pip install .} again.
+When you install CaveCalc, Python copies it. If you change the files in the full download, nothing changes in your models until you run \code{pip install .} in the CaveCalcV2.0 folder. The full stop is part of the command.
 \end{important}
 
 % ====================================================================
@@ -278,11 +286,10 @@ This section runs the same three models twice: once in the window and once with 
 
 \subsection{Using the window}\label{sec:gui}
 
-From the main CaveCalcV2.0 folder, type:
+Type:
 
 \begin{shell}
-cd scripts
-python cc_input_gui.py
+cavecalc
 \end{shell}
 
 A window opens with the inputs grouped under headings (\cref{fig:gui}). The way it looks depends on your computer.
@@ -300,7 +307,7 @@ A window opens with the inputs grouped under headings (\cref{fig:gui}). The way 
   \item Under \gui{Cave Air}, set \gui{Cave Air pCO2} to \code{500}.
   \item Under \gui{General}, set \gui{Temperature} to \code{15}.
   \item Next to \gui{Output Directory}, click \gui{browse} and choose a new, empty folder for your results.
-  \item Click \gui{Run CaveCalc only!}. Progress appears in the window where you typed the command.
+  \item Click \gui{Run CaveCalc only!}. A message tells you when it has finished and where your results are. Until then, the window won't respond to clicks. Progress appears in the window where you typed the command.
 \end{enumerate}
 
 Anything you leave alone keeps its default value. Hover over a name to see what the input does.
@@ -339,7 +346,7 @@ python my_model.py
 The results go into a folder called \code{my_first_results}, beside your script.
 
 \begin{tip}[Scripts to copy]
-The \code{API_model} folder has two scripts you can copy and edit: \code{run_models.py}, which lists most of the inputs, and \code{run_CDA.py} for the CDA.
+In the full download (\cref{sec:download}), the \code{API_model} folder has two scripts you can copy and edit: \code{run_models.py}, which lists most of the inputs, and \code{run_CDA.py} for the CDA.
 \end{tip}
 
 \subsection{What you should see}
@@ -821,12 +828,12 @@ If you update CaveCalc or edit its database, choose a new output folder. Otherwi
 
 \subsection{In the window}
 
-Click \gui{CaveCalc Output} in the main window, or run \code{python cc_output_gui.py} from the \code{scripts} folder. Then:
+Click \gui{CaveCalc Output} in the main window. If you have just run some models, they are already loaded. Then:
 
 \begin{enumerate}
-  \item Click \gui{Load Model Output} and choose your output folder. The number of models appears. You can load more than one folder to compare them.
+  \item To plot other results, click \gui{Load Model Output} and choose an output folder. The number of models appears. You can load more than one folder to compare them.
   \item Click \gui{Open Plotting Window} (\cref{fig:plotwin}).
-  \item Choose what to put on each axis. \gui{Label with} is optional, and names each line by one of your inputs.
+  \item Choose what to put on each axis, or keep the graph that is filled in for you. \gui{Label with} is optional, and names each line by one of your inputs.
   \item Choose which steps to show, and click \gui{Plot Graph}.
 \end{enumerate}
 
@@ -1307,9 +1314,10 @@ To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} 
 \toprule
 \head{Problem} & \head{Try this} \\ \midrule
 \code{PHREEQC did not start} & Follow the instructions in the message. \\
-\code{No module named 'cavecalc'} & Activate your environment with \code{conda activate cavecalc}. Then run \code{pip install .} in the CaveCalcV2.0 folder. \\
+\code{cavecalc} is not recognised, or \code{No module named 'cavecalc'} & Activate your environment with \code{conda activate cavecalc}. If that doesn't help, repeat step 2 of \cref{sec:install}. \\
+The window says it is not responding & It is probably still running your models. Look for progress in the window where you typed \code{cavecalc}. \\
 \code{No module named 'tkinter'} & On Linux, run \code{sudo apt install python3-tk}. Anaconda already includes it. \\
-My changes, or an update, made no difference & Run \code{pip install .} again, and use a new output folder. \\ \bottomrule
+An update, or my own changes, made no difference & Follow the updating steps in \cref{sec:install}, and use a new output folder. \\ \bottomrule
 \end{tabularx}
 
 \subsection{Running models}
@@ -1372,7 +1380,7 @@ If none of this helps, open an issue at \url{https://github.com/Samhollowood/Cav
 If you use CaveCalcV2.0, please cite it:
 
 \begin{quote}
-Hollowood, S. (2026). \emph{CaveCalcV2.0} (version 2.0.1) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799169}{doi:10.5281/zenodo.25799169}
+Hollowood, S. (2027). \emph{CaveCalcV2.0} (version 2.0.1) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799169}{doi:10.5281/zenodo.25799169}
 \end{quote}
 
 Please also cite the original model, \citet{owen2018}. If the published fractionation factors or partition coefficients are important to your work, cite the studies in \cref{tab:frac,tab:parts} too.

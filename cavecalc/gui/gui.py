@@ -4,7 +4,7 @@ The GUIs provide a simple user-friendly interface for Cavecalc. They do not
 expose the full model functionality but allow most common calculations to be
 performed.
 
-GUIs may be accessed by running the scripts:
+The command 'cavecalc' opens the input window. Both windows also have scripts:
     cc_input_gui.py
     cc_output_gui.py
 """
@@ -14,6 +14,7 @@ import os
 import copy
 import importlib.resources
 import subprocess
+import traceback
 from numpy import linspace
 import matplotlib
 from sys import platform
@@ -361,6 +362,7 @@ class CCInputGUI(object):
         self._load_defaults()
         self.CDA_input_path = StringVar()
         self.CDA_path = StringVar()
+        self.last_output = None     # folder of the latest run
         self.construct_inputs()
 
 
@@ -749,7 +751,7 @@ class CCInputGUI(object):
 
 
         # Add link to output GUI
-        LinkButton = Button(F3, text="CaveCalc Output", command=lambda: CCAnalyseGUI(Toplevel(self.master)))
+        LinkButton = Button(F3, text="CaveCalc Output", command=lambda: CCAnalyseGUI(Toplevel(self.master), self.last_output))
         LinkButton.grid(row=i + 2, column=0, sticky=W, padx=0, pady=2)  # Place below the Run buttons
 
 
@@ -758,7 +760,40 @@ class CCInputGUI(object):
 
 
     def _run_models(self):
-        """Run CaveCalc with the settings in the window, and save the output."""
+        """Run CaveCalc with the settings in the window, save the output and
+        say how it went."""
+
+        title = self.master.title()
+        self.master.title('CaveCalc is running. Progress is in the other window')
+        self.master.update()
+        try:
+            out_dir, n, dry = self._run_and_save()
+        except Exception as e:
+            traceback.print_exc()
+            messagebox.showerror("CaveCalc stopped", "%s\n\nThere may be more "
+                "detail in the window where you started CaveCalc." % e)
+            return
+        finally:
+            self.master.title(title)
+
+        self.last_output = out_dir
+        print("Done.")
+        message = ("%i model%s saved in:\n%s\n\nsettings_results.csv opens in "
+            "Excel. To draw graphs, click CaveCalc Output." % (n, ' is' if
+            n == 1 else 's are', out_dir))
+        if dry:
+            message += ("\n\nNo carbonate formed in %i of them, usually because "
+                "the water can't lose CO2 to the cave air. Try a higher soil gas "
+                "pCO2 or gas volume, or a lower cave air pCO2." % dry)
+        if self.settings['user_filepath'].get() and not os.path.exists(
+                os.path.join(out_dir, 'CDA_Results', 'Matches.csv')):
+            message += ("\n\nThe CDA found no matches. Try a wider range of "
+                "inputs, or larger tolerances.")
+        messagebox.showinfo("CaveCalc has finished", message)
+
+    def _run_and_save(self):
+        """Run the models. Returns the output folder, the number of models, and
+        how many of them should have formed carbonate but did not."""
 
         s = self.settings.copy()
         out_dir = s.pop('out_dir').get()
@@ -773,7 +808,12 @@ class CCInputGUI(object):
                                                   output_dir=out_dir)
         p.run_models()
         p.save()
-        print("Done.")
+
+        dry = 0
+        if self.settings['kinetics_mode'].get() not in ('degas_only', 'diss_only'):
+            for r, i in p.results:
+                dry += not any('CaCO3_precipitation' in d for d in r['step_desc'])
+        return os.path.abspath(out_dir), len(p.results), dry
 
     def run_models_CDA(self):
         """Run CaveCalc with the CDA, if measured data has been given."""
@@ -786,7 +826,9 @@ class CCInputGUI(object):
 class CCAnalyseGUI(object):
     """The Cavecalc Output GUI window."""
 
-    def __init__(self, master):
+    def __init__(self, master, folder=None):
+        """Open the window. If a folder is given, load the models in it."""
+
         self.master = master
         self.master.title('Cavecalc Output GUI')
         self.e = Evaluate()
@@ -803,6 +845,8 @@ class CCAnalyseGUI(object):
 
         self.load_outputs_frame()
         self.save_buttons_frame()
+        if folder:
+            self._load(folder)
 
 
     def _csv_dir_save(self):
@@ -824,10 +868,30 @@ class CCAnalyseGUI(object):
         d = filedialog.askdirectory()
 
         if d:
-            if d not in self.loaded_dirs:
-                self.e.load_data(d)
-                self.dnum.set(len(self.e.model_results))
-                self.loaded_dirs.append(d)
+            self._load(os.path.abspath(d))
+
+    def _load(self, d):
+        """Load the models saved in a folder, unless they are loaded already."""
+
+        if d in self.loaded_dirs:
+            return
+        if not os.path.isfile(os.path.join(d, 'results.pkl')):
+            messagebox.showerror("Load Model Output", "There are no CaveCalc "
+                "results in:\n%s\n\nChoose the output folder of a run. It "
+                "contains results.pkl and settings.pkl." % d)
+            return
+        self.e.load_data(d)
+        self.dnum.set(len(self.e.model_results))
+        self.loaded_dirs.append(d)
+
+    def _open_plotting(self):
+        """Open the plotting window, if there is something to plot."""
+
+        if not self.loaded_dirs:
+            messagebox.showinfo("Open Plotting Window", "Click Load Model "
+                "Output first, and choose the output folder of a run.")
+            return
+        PlottingWindow(self)
 
     def load_outputs_frame(self):
         """Add the button that loads models, and the number loaded."""
@@ -856,7 +920,7 @@ class CCAnalyseGUI(object):
                     command = lambda : self._mat_save())
         b2.grid(row=0, column=1)
         b3 = Button(master=F1, text='Open Plotting Window',
-                    command = lambda : PlottingWindow(self))
+                    command = lambda : self._open_plotting())
         b3.grid(row=0, column=2)
 
         F1.pack()
@@ -913,6 +977,26 @@ class PlottingWindow(Toplevel):
 
         b = self.PlotButton()
         b.grid(row=8,columnspan=2)
+        self.choose_defaults()
+
+    def choose_defaults(self):
+        """Fill in a useful first graph: d13C of the carbonate as Ca is lost,
+        labelled with an input that differs between the models."""
+
+        y = 'd13C_' + self.s['precipitate_mineralogy']
+        if 'f_ca' in self.o and y in self.o:
+            self.x.set('f_ca')
+            self.y.set(y)
+            self.v.set(4)   # precipitation steps only
+
+        for k in self.s:
+            values = {str(s.get(k)) for s in self.e.model_settings}
+            if len(values) > 1 and k != 'id' and k not in HIDDEN_OPTS:
+                try:
+                    self.l.set(ns(k))
+                except KeyError:
+                    self.l.set(k)
+                break
 
     def SettingSelectWidget(self):
         """Make a drop-down menu of the model settings."""
@@ -947,6 +1031,11 @@ class PlottingWindow(Toplevel):
     def plot(self):
         """Plot the chosen variables for the chosen steps."""
 
+        if not (self.x.get() and self.y.get()):
+            messagebox.showinfo("Plot Graph", "Choose an X variable and a Y "
+                "variable first.")
+            return
+
         if self.v.get() == 1:
             a = self.e.filter_by_index(ind=0, n=True)
         elif self.v.get() == 2:
@@ -970,6 +1059,11 @@ class PlottingWindow(Toplevel):
         for v in a.model_results:
             x.append(v[x_lab])
             y.append(v[y_lab])
+
+        if not any(len(values) for values in x):
+            messagebox.showinfo("Plot Graph", "There are no steps like this to "
+                "plot. If you chose precipitation steps, no carbonate formed.")
+            return
 
         if lab_name:
             labs = [s[ns(lab_name)] for s in a.model_settings]

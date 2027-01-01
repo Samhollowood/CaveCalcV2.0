@@ -1,0 +1,60 @@
+# When you publish a release on GitHub, this puts the same version on PyPI,
+# so that "pip install cavecalc" gets it
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MPLBACKEND: agg
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check that the release tag matches the version in setup.py
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          pip install setuptools
+          VERSION=$(python setup.py --version)
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::The release is tagged $TAG, but setup.py says $VERSION. They must match."
+            exit 1
+          fi
+      - name: Build the package
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Install it and check the results
+        run: |
+          pip install dist/*.whl
+          python tests/check_install.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Send to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write      # lets PyPI check that this is the right repository
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,15 +1,27 @@
 # CaveCalcV2.0
 
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main?urlpath=lab%2Ftree%2Fexamples%2Fquick_start.ipynb)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25799169.svg)](https://doi.org/10.5281/zenodo.25799169)
-![Github Release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0?include_prereleases&tag=Beta)
+[![Latest release](https://img.shields.io/github/v/release/Samhollowood/CaveCalcV2.0)](https://github.com/Samhollowood/CaveCalcV2.0/releases)
 
 CaveCalcV2.0 models the chemistry of cave dripwater and speleothems (stalagmites and other cave carbonates). You describe the soil, bedrock and cave. The model then calculates the isotopes and trace elements of the carbonate that forms.
 
+<img src="manual/figures/how_it_works.svg" width="800" alt="Diagram of the four steps: rainwater takes up CO2 in the soil, dissolves bedrock, loses CO2 in the cave, and carbonate forms. Steps 3 and 4 repeat.">
+
+*The four steps of a model. Blue names are the main inputs for steps 1 to 3, and the results for step 4.*
+
 It can also work the other way round. The **Carbonate Data Analyser (CDA)** compares your measured speleothem data with many model runs, and tells you which soil, bedrock and cave conditions could explain your measurements.
 
-You can use it through a window with boxes and buttons (the GUI), or with short Python scripts. You don't need to know how to program to use the GUI.
+## Three ways to use it
+
+| | What you need | How to start |
+|---|---|---|
+| **In your browser** | Nothing | [Open the quick start](https://mybinder.org/v2/gh/Samhollowood/CaveCalcV2.0/main?urlpath=lab%2Ftree%2Fexamples%2Fquick_start.ipynb). It can take a few minutes to load. |
+| **A window with boxes and buttons** (the GUI) | Python, but no programming | [Install CaveCalc](#installation), then type `cavecalc`. |
+| **Python scripts** | A little Python | [Install CaveCalc](#installation), then copy [this script](#option-2-a-python-script). |
+
+The quick start runs some models, draws a graph and compares CaveCalc with example data. If you have Jupyter, you can also open it on your own computer: it is [`examples/quick_start.ipynb`](examples/quick_start.ipynb).
 
 **New to CaveCalc? Read the [user manual (PDF)](CaveCalcV2_0_Manual.pdf).** It covers everything on this page in more detail, with figures and worked examples.
 
@@ -44,63 +56,75 @@ CaveCalcV2.0 is modified from [CaveCalc version 1](https://github.com/Rob-Owen/c
 
 You need **Python 3.10 or newer**. If you don't have Python, [Anaconda](https://www.anaconda.com/download) is the easiest way to get it, and it includes everything the GUI needs.
 
-Type the commands below into **Anaconda Prompt** (Windows) or **Terminal** (Mac and Linux), one line at a time.
+Open **Anaconda Prompt** (Windows) or **Terminal** (Mac and Linux), and paste in the commands below, one line at a time.
 
-**Step 1. Download the code.** If you have [Git](https://git-scm.com/downloads):
-
-```shell
-git clone https://github.com/Samhollowood/CaveCalcV2.0.git
-cd CaveCalcV2.0
-```
-
-Without Git, click the green **Code** button at the top of this page, choose **Download ZIP** and unzip it. Then use `cd` to move into the unzipped folder.
-
-**Step 2. Make a separate environment (recommended).** This keeps CaveCalc apart from your other Python projects.
+**Step 1. Make a separate environment.** This keeps CaveCalc apart from your other Python projects.
 
 ```shell
 conda create -n cavecalc python=3.12
 conda activate cavecalc
 ```
 
-Run `conda activate cavecalc` each time you open a new window to use CaveCalc.
-
-**Step 3. Install CaveCalc.** The full stop at the end is part of the command.
+**Step 2. Install CaveCalc.** This also installs PHREEQC, the chemistry program that it uses.
 
 ```shell
-pip install .
+pip install cavecalc
 ```
 
-This also installs PHREEQC, the chemistry program that CaveCalc uses. You don't need to install PHREEQC or its COM server yourself.
-
-**Step 4. Check that it works.**
+**Step 3. Open it.**
 
 ```shell
+cavecalc
+```
+
+The CaveCalc window should appear. The first time can take a little longer.
+
+**Next time**, you only need two commands: `conda activate cavecalc`, then `cavecalc`.
+
+### Getting the example scripts
+
+The example scripts and data come with the full download. Click the green **Code** button at the top of this page, choose **Download ZIP** and unzip it. If you have [Git](https://git-scm.com/downloads), you can use this instead:
+
+```shell
+git clone https://github.com/Samhollowood/CaveCalcV2.0.git
+```
+
+Use `cd` to move into the folder, then try the first example. If you used the ZIP, the folder is called `CaveCalcV2.0-main`, and Windows may put it inside another folder with the same name. A graph of d13C against Ca concentration should appear.
+
+```shell
+cd CaveCalcV2.0
 cd examples
 python example1.py
 ```
 
-A graph of d13C against Ca concentration should appear. Close it to finish.
-
 ### Updating to a newer version
 
-Download the new code (`git pull`, or a new ZIP), then run `pip install .` again inside the folder. Python keeps using the old version until you do this.
+```shell
+conda activate cavecalc
+pip install --upgrade cavecalc
+```
+
+Use a new output folder for your next models. If you change the code yourself, run `pip install .` in the CaveCalcV2.0 folder to use your version.
 
 ## Run your first model
 
 ### Option 1: the GUI
 
 ```shell
-cd scripts
-python cc_input_gui.py
+cavecalc
 ```
 
 1. Click a heading, such as **Soil Gas End-member**, to open it. Hover over a name to see what it does.
 2. Change any values you want. Anything you leave alone keeps its default value. Inputs in red have the most influence.
 3. To run several models at once, type several values with spaces between them (for example `1000 5000 10000`). You can also click `*` to make evenly spaced values.
 4. Choose an **Output Directory** (the folder for your results).
-5. Click **Run CaveCalc only!**. Progress appears in the window where you typed the command.
+5. Click **Run CaveCalc only!**. A message tells you when it has finished and where your results are. Until then, the window won't respond to clicks. Progress appears in the window where you typed the command.
 
-To look at the results, click **CaveCalc Output**.
+**To draw a graph**, click **CaveCalc Output**, then **Open Plotting Window**, then **Plot Graph**. Your latest models are already loaded and a first graph is filled in. Change the variables to plot something else.
+
+<img src="manual/figures/gui_open.png" width="800" alt="The CaveCalc window, with the soil gas, cave air, bedrock dissolution and general sections open">
+
+*The GUI with four sections open. This is set up to run three models, one for each value of Soil Gas pCO2.*
 
 ### Option 2: a Python script
 
@@ -123,7 +147,7 @@ model.run_models()
 model.save()
 ```
 
-Your results are in `my_first_results/settings_results.csv`, which opens in Excel.
+Your results are in `my_first_results/settings_results.csv`, which opens in Excel. To draw them as a graph, see [Plotting](#plotting).
 
 If you give lists for more than one input, CaveCalc runs **every combination**. Three values of `soil_pCO2` and four of `gas_volume` make 12 models. Each model takes one or two seconds, so start small.
 
@@ -139,11 +163,23 @@ if __name__ == '__main__':
     model.save()
 ```
 
-There are two ready-made scripts to copy in the `API_model` folder: `run_models.py`, which lists most inputs, and `run_CDA.py` for the CDA.
+### Scripts to copy
+
+These come with the [full download](#getting-the-example-scripts).
+
+| Script | What it does |
+|---|---|
+| `API_model/run_models.py` | Runs your own models. It lists most of the inputs |
+| `API_model/run_CDA.py` | Runs the CDA on example data |
+| `examples/quick_start.ipynb` | The quick start, for Jupyter |
+| `examples/example1.py` | Runs one model with the default inputs and plots it |
+| `examples/example2.py` | Compares calcite and dolomite bedrock |
+| `examples/example3.py` | Shows how temperature changes bedrock dissolution |
+| `examples/example4.py` | For programmers: lets the water react with bedrock while it degasses |
 
 ## How the model works
 
-Each model follows one parcel of water from the soil to the cave:
+Each model follows one parcel of water from the soil to the cave, as in the diagram at the top of this page:
 
 1. **Soil:** rainwater takes up CO2 from the soil gas.
 2. **Bedrock:** the water dissolves bedrock until it is saturated.
@@ -164,7 +200,7 @@ These are the inputs most people change. Any input you leave out uses its defaul
 | `soil_d13C` | d13C of the soil gas CO2 | ‰ VPDB | -25 |
 | `soil_R14C` | Radiocarbon of the soil gas CO2 | pMC | 100 |
 | `atm_R14C` | Radiocarbon of the atmosphere, used to calculate DCP | pMC | 100 |
-| `gas_volume` | Soil gas in contact with the water while bedrock dissolves. 0 is a closed system. Higher is more open. | L per kg of water | 10 |
+| `gas_volume` | Total soil gas that the water exchanges with while bedrock dissolves. 0 is a closed system. Higher is more open. | L per kg of water | 10 |
 | `cave_pCO2` | CO2 in the cave air, where degassing stops | ppmv | 1000 |
 | `temperature` | Temperature | °C | 20 |
 | `atm_d18O` | d18O of the rainfall | ‰, see [d18O scale](#which-d18o-scale-to-use) | -10 |
@@ -175,8 +211,13 @@ These are the inputs most people change. Any input you leave out uses its defaul
 | `bedrock_MgCa`, `bedrock_SrCa`, `bedrock_BaCa`, `bedrock_UCa` | Trace elements in the bedrock | mmol/mol | 0 |
 | `precipitate_mineralogy` | Speleothem mineral, `'Calcite'` or `'Aragonite'` | | `'Calcite'` |
 
+<img src="manual/figures/input_effects.png" width="700" alt="Four graphs of how gas volume, loss of Ca and temperature change the isotopes, DCP and trace elements of the carbonate">
+
+*How some inputs change the carbonate. **A** and **B**: a more open system (a higher `gas_volume`) gives lower d13C and DCP. **C**: as Ca is lost, Mg/Ca and Sr/Ca rise in calcite, but Sr/Ca falls in aragonite. **D**: d18O falls as temperature rises, and is higher in aragonite.*
+
 Things to know:
 
+- **Gas volume** is not the gas in the pores at one moment. It is all the soil gas that the water meets as the rock dissolves, so values of 100 or more are realistic. The [manual](CaveCalcV2_0_Manual.pdf) explains how to choose one.
 - **Trace elements start at 0.** If you don't set a bedrock (or soil) value for Mg, Sr, Ba or U, the modelled speleothem contains none of it.
 - **Dolomite bedrock** ignores `bedrock_MgCa` and uses equal amounts of Mg and Ca.
 - **Oxygen gas is a fraction.** For `soil_O2`, `atm_O2` and `cave_O2`, enter 0.21 for 21%.
@@ -185,7 +226,7 @@ Things to know:
 - **Atmosphere inputs** (`atm_pCO2`, `atm_d13C`, `atm_O2`) only matter if `atmo_exchange` is above 0. This is the fraction of atmosphere mixed into the soil gas, from 0 to 1. `atm_d18O` and `atm_R14C` are different and are always used.
 - **Re-precipitation** (`reprecip`) lets carbonate form again while the bedrock dissolves, so the water exchanges carbon with the rock. This raises d13C and DCP. `bedrock` then sets how much rock the water can exchange with. The default of 10 mol gives almost complete exchange and a DCP close to 100%, so use a small value such as 0.003 to 0.1. It can't be used with calcite bedrock and an aragonite speleothem.
 - **Step size:** `co2_decrement` is the fraction of dissolved CO2 removed at each step (default 0.5). Smaller values, such as 0.1, give more precise d13C but take longer.
-- **Degassing style:** `kinetics_mode` changes how degassing and precipitation happen. The default is `'multi_step_degassing'`. See Owen et al. (2018) for the others. The other cave air inputs (`cave_d13C`, `cave_d18O`, `cave_R14C`, `cave_O2`, `cave_air_volume`) are only used by `'single_step_degassing'`.
+- **Degassing style:** `kinetics_mode` changes how degassing and precipitation happen. The default is `'multi_step_degassing'`. Real dripwater is often supersaturated, and `'allow_supersaturation'` lets the model do the same: carbonate only forms once the saturation index reaches `calcite_sat_limit`. The [manual](CaveCalcV2_0_Manual.pdf) explains every option. The other cave air inputs (`cave_d13C`, `cave_d18O`, `cave_R14C`, `cave_O2`, `cave_air_volume`) are only used by `'single_step_degassing'`.
 
 The full list, with defaults, is in [`cavecalc/data/defaults.py`](cavecalc/data/defaults.py). The [manual](CaveCalcV2_0_Manual.pdf) explains each one.
 
@@ -277,7 +318,7 @@ model.save()
 
 Run the script from the folder that holds your data file, or give the full path to the file in `user_filepath`.
 
-To try the full example, which runs 288 models and takes several minutes:
+To try the full example, which runs 288 models and takes several minutes, get the [full download](#getting-the-example-scripts) and run:
 
 ```shell
 cd API_model
@@ -310,6 +351,10 @@ These are saved in a `CDA_Results` folder inside your output folder:
 | `Input_Ranges.csv` | The smallest and largest value tested for the main inputs |
 | `Measured_data.csv` | A copy of your measured data |
 | `CO2_processes`, `flow_path_controls`, `model_data_comparison` | The three figures, as `.png` and `.pdf` |
+
+<img src="manual/figures/cda_flow_path.png" width="700" alt="The flow path controls figure from the CDA, with box plots of the soil gas volume and f_ca values that match the data at each age">
+
+*`flow_path_controls` from the full example. Each point is one match with the data at that age. In panel B, the carbonate at age 1000 only matches after about half of the Ca has been lost (`f_ca` of about 0.5). At age 1500, only about 20% has been lost. So there was more prior precipitation at age 1000. Nothing matched at age 500, so it isn't shown.*
 
 Residuals in these files are the CaveCalc value minus the measured value. The files also give `f_ca` (the fraction of Ca left in the water), `d13C_init` (d13C of the dissolved carbon just after the bedrock dissolves) and the Ca concentration at the same point.
 
@@ -400,6 +445,10 @@ e.plot_models(x_key='f_ca', y_key='d13C_Calcite', label_with='soil_pCO2')
 cca.plt.show()
 ```
 
+<img src="manual/figures/first_plot.png" width="450" alt="Graph of calcite d13C against f_ca, with one line for each of three soil pCO2 values">
+
+*The graph this makes. Water loses Ca from right to left, and d13C rises as it does.*
+
 **Compare one step from each model.** This plots the final step of each model as points:
 
 ```python
@@ -437,12 +486,13 @@ e.save_all_mat('my_results')
 | Problem | Try this |
 |---|---|
 | `PHREEQC did not start` | Follow the instructions in the message. |
-| `No module named 'cavecalc'` | Activate your environment (`conda activate cavecalc`), then run `pip install .` in the CaveCalcV2.0 folder. |
+| `cavecalc` is not recognised, or `No module named 'cavecalc'` | Run `conda activate cavecalc` first. If that doesn't help, repeat step 2 of the [installation](#installation). |
+| The window says it is not responding | It is probably still running your models. Look for progress in the window where you typed `cavecalc`. |
 | `No module named 'tkinter'` | On Linux, run `sudo apt install python3-tk`. Anaconda already includes it. |
-| My changes or an update made no difference | Run `pip install .` again, and use a new output folder. |
+| An update or my own changes made no difference | See [Updating](#updating-to-a-newer-version), and use a new output folder. |
 | The CDA finds no matches | Check that rainfall d18O is in VPDB. Check that bedrock values are set for every trace element you measured. Then widen your input ranges or tolerances. |
 | The CDA says the folder holds results for different data | Your measured data has changed. Use a new output folder. |
-| No carbonate forms | `soil_pCO2` must be high enough for the water to degas in the cave. Raise `soil_pCO2` or lower `cave_pCO2`. With `allow_supersaturation`, try a lower `calcite_sat_limit` too. |
+| No carbonate forms | `soil_pCO2` must be high enough for the water to degas in the cave. Raise `soil_pCO2` or `gas_volume`, or lower `cave_pCO2`. With `allow_supersaturation`, try a lower `calcite_sat_limit` too. |
 | PHREEQC gives an error, or says it has not converged | One of the inputs is probably extreme. Check that oxygen is a fraction and that partition coefficients are realistic. |
 
 ## For developers
@@ -461,11 +511,13 @@ e.save_all_mat('my_results')
 
 To add a new input, add it to `cavecalc/data/defaults.py`, `cavecalc/data/types_and_limits.py`, `cavecalc/gui/mapping.py` and `cavecalc/gui/layout.py`.
 
+**To release a new version**, change the version number in `setup.py` and `CITATION.cff`, then publish a release on GitHub with the same number (for example `v2.0.2`). It goes to PyPI and Zenodo automatically.
+
 ## Citing, contact and licence
 
 If you use CaveCalcV2.0, please cite it:
 
-- Hollowood, S. (2026). CaveCalcV2.0 (version 2.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799169
+- Hollowood, S. (2027). CaveCalcV2.0 (version 2.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799169
 
 Please also cite the original model:
 

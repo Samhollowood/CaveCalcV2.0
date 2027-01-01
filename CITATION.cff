@@ -3,7 +3,7 @@ message: "If you use CaveCalcV2.0, please cite it, and the original CaveCalc (Ow
 type: software
 title: "CaveCalcV2.0"
 version: "2.0.1"
-date-released: 2026-12-31
+date-released: 2027-01-01
 doi: 10.5281/zenodo.25799169
 abstract: "CaveCalcV2.0 models the chemistry of cave dripwater and of speleothems. It calculates carbon, oxygen and calcium isotopes, trace elements (Mg, Sr, Ba and U) and the dead carbon proportion of calcite and aragonite. The Carbonate Data Analyser (CDA) compares measured speleothem data with many model runs to find the soil, bedrock and cave conditions that could explain them. It is modified from CaveCalc version 1 and uses PHREEQC."
 authors:
