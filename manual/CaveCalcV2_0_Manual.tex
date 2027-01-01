@@ -230,13 +230,36 @@ conda create -n cavecalc python=3.12
 conda activate cavecalc
 \end{shell}
 
-\subsection{Step 2: install CaveCalc}
+\subsection{Step 2: install CaveCalc}\label{sec:download}
+
+There are two ways to do this. Both give you the same CaveCalc. They also install the other packages that it uses, including PHREEQC, which does the water chemistry. You don't need to install PHREEQC or its COM server yourself.
+
+\subsubsection*{Quick install}
+
+Use this if you only want to run CaveCalc. There is nothing to download yourself.
 
 \begin{shell}
 pip install cavecalc
 \end{shell}
 
-This also installs the other packages that CaveCalc uses, including PHREEQC, which does the water chemistry. You don't need to install PHREEQC or its COM server yourself.
+\subsubsection*{Full install}
+
+Use this if you want all the files in a folder on your computer: the example scripts and data, this manual and the code. If you have \href{https://git-scm.com/downloads}{Git}, type:
+
+\begin{shell}
+git clone https://github.com/Samhollowood/CaveCalcV2.0.git
+cd CaveCalcV2.0
+pip install .
+\end{shell}
+
+The full stop at the end is part of the command. Without Git, go to \url{https://github.com/Samhollowood/CaveCalcV2.0}, click the green \gui{Code} button, choose \gui{Download ZIP} and unzip it. Use \code{cd} followed by the location of the unzipped folder to move into it. Then run \code{pip install .} in that folder.
+
+To check that it works, run the first example. A graph should appear. Close it to finish.
+
+\begin{shell}
+cd examples
+python example1.py
+\end{shell}
 
 \subsection{Step 3: open it}
 
@@ -244,39 +267,18 @@ This also installs the other packages that CaveCalc uses, including PHREEQC, whi
 cavecalc
 \end{shell}
 
-The CaveCalc window should appear. Next time, you only need \code{conda activate cavecalc} and then \code{cavecalc}.
-
-If something went wrong, see \cref{sec:problems}.
-
-\subsection{Getting the example scripts}\label{sec:download}
-
-The example scripts and data come with the full download. Go to \url{https://github.com/Samhollowood/CaveCalcV2.0}, click the green \gui{Code} button, choose \gui{Download ZIP} and unzip it. If you have \href{https://git-scm.com/downloads}{Git}, you can use this instead:
-
-\begin{shell}
-git clone https://github.com/Samhollowood/CaveCalcV2.0.git
-\end{shell}
-
-Use \code{cd} followed by the location of the folder to move into it. Then try the first example:
-
-\begin{shell}
-cd examples
-python example1.py
-\end{shell}
-
-A graph of \dC{} against Ca concentration should appear. Close it to finish.
+The CaveCalc window should appear. Next time, you only need \code{conda activate cavecalc} and then \code{cavecalc}. If something went wrong, see \cref{sec:problems}.
 
 \subsection{Updating to a newer version}
 
-\begin{shell}
-conda activate cavecalc
-pip install --upgrade cavecalc
-\end{shell}
+Type \code{conda activate cavecalc} first. Then:
+
+\begin{itemize}
+  \item \textbf{Quick install:} run \texttt{pip install -{}-upgrade cavecalc}.
+  \item \textbf{Full install:} download the new files (\code{git pull}, or a new ZIP file). Then run \code{pip install .} again inside the folder. Do this if you change any of the files yourself too, because Python keeps its own copy.
+\end{itemize}
 
 Use a new output folder for your next models.
-
-\begin{important}[Python keeps its own copy of CaveCalc]
-When you install CaveCalc, Python copies it. If you change the files in the full download, nothing changes in your models until you run \code{pip install .} in the CaveCalcV2.0 folder. The full stop is part of the command.
-\end{important}
 
 % ====================================================================
 \clearpage
@@ -345,9 +347,21 @@ python my_model.py
 
 The results go into a folder called \code{my_first_results}, beside your script.
 
-\begin{tip}[Scripts to copy]
-In the full download (\cref{sec:download}), the \code{API_model} folder has two scripts you can copy and edit: \code{run_models.py}, which lists most of the inputs, and \code{run_CDA.py} for the CDA.
-\end{tip}
+\subsubsection*{Scripts to copy}
+
+These come with the full install (\cref{sec:download}).
+
+\begin{tabularx}{\textwidth}{@{}L{5.6cm}X@{}}
+\toprule
+\head{Script} & \head{What it does} \\ \midrule
+\code{API_model/run_models.py} & Runs your own models. It lists most of the inputs \\
+\code{API_model/run_CDA.py} & Runs the CDA on example data. It runs 288 models, which takes several minutes \\
+\code{examples/quick_start.ipynb} & The quick start, for Jupyter \\
+\code{examples/example1.py} & Runs one model with the default inputs and plots it \\
+\code{examples/example2.py} & Compares calcite and dolomite bedrock \\
+\code{examples/example3.py} & Shows how temperature changes bedrock dissolution \\
+\code{examples/example4.py} & For programmers: lets the water react with bedrock while it degasses \\ \bottomrule
+\end{tabularx}
 
 \subsection{What you should see}
 
@@ -1304,6 +1318,8 @@ Set \code{phreeqc_log_file} to \code{True} to save what CaveCalc sends to PHREEQ
 To understand the code, start with the \code{run} function of the \code{Simulator} class in \code{caves.py}, which runs the stages of \cref{sec:how} in order. For the CDA, start with \code{run_CDA} in \code{cda.py}. The match rule is in \code{is_match}, in the same file.
 
 To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} in \code{cavecalc/data}, and to \code{mapping.py} and \code{layout.py} in \code{cavecalc/gui}.
+
+To release a new version, change the version number in \code{setup.py} and \code{CITATION.cff}. Then publish a release on GitHub with the same number, such as \code{v2.0.2}. It goes to PyPI and Zenodo automatically.
 
 % ====================================================================
 \section{Problems and fixes}\label{sec:problems}
