@@ -1,1077 +1,808 @@
-"""Codes for the Cavecalc GUIs.
+"""The CaveCalc window.
 
-The GUIs provide a simple user-friendly interface for Cavecalc. They do not
-expose the full model functionality but allow most common calculations to be
-performed.
-
-The command 'cavecalc' opens the input window. Both windows also have scripts:
+The command 'cavecalc' opens it. There are also scripts that open it, or only
+the results part of it:
     cc_input_gui.py
     cc_output_gui.py
+
+Files in this folder:
+    gui.py       The window itself, its menus, and the bar that runs models
+    pages.py     The Inputs, Your data and Results pages
+    layout.py    Which inputs are shown, where, and with what label
+    tooltips.py  The help for each input
+    widgets.py   Boxes, cards and help notes
+    theme.py     Colours, fonts and text size
+    drawing.py   The cave picture
+    runner.py    Runs the models in the background
+    mapping.py   Longer names for the inputs, which scripts can also use
 """
 
+import json
+import math
 import os
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+import cavecalc.data.types_and_limits as limits
+from cavecalc.gui import theme as th
+from cavecalc.gui.layout import HIDDEN, INPUTS, TOLERANCES
+from cavecalc.gui.pages import (EXAMPLE_DATA, DataPage, InputsPage, ResultsPage,
+                                title_of, units_of)
+from cavecalc.gui.runner import Job
+from cavecalc.gui.widgets import parse_values, plain, wrap
+from cavecalc.setter import SettingsObject
+
+GITHUB = 'https://github.com/Samhollowood/CaveCalcV2.0'
+MANUAL = GITHUB + '/blob/main/CaveCalcV2_0_Manual.pdf'
+SECONDS = 1.5       # a first guess at how long each model takes
+
+EXAMPLES = {
+    'Three amounts of soil CO₂': dict(
+        soil_pCO2='5000 10000 20000', soil_d13C='-22', gas_volume='100',
+        cave_pCO2='500', temperature='15'),
+    'Closed to open bedrock dissolution': dict(
+        gas_volume='0 10 50 200 500', soil_pCO2='10000', cave_pCO2='500',
+        temperature='15'),
+    'Trace elements in calcite': dict(
+        bedrock_MgCa='20', bedrock_SrCa='0.3', bedrock_BaCa='0.01',
+        soil_pCO2='10000', gas_volume='100', cave_pCO2='400 1000 3000',
+        temperature='15'),
+}
+EXAMPLE_CDA = dict(
+    soil_pCO2='5000 8000', soil_d13C='-18 -21', gas_volume='50 200',
+    cave_pCO2='260', atm_d18O='-36', bedrock_MgCa='25 50',
+    tolerance_d13C='0.5', tolerance_d18O='0.5', tolerance_MgCa='0.3')
+
+th.sharp_text()     # this has to come before the first window opens
+
+
+def start_folder():
+    """The folder to save in: this one if possible, or the home folder."""
+
+    here = os.getcwd()
+    return here if os.access(here, os.W_OK) else os.path.expanduser('~')
 
-import copy
-import importlib.resources
-import subprocess
-import traceback
-from numpy import linspace
-import matplotlib
-from sys import platform
-if platform != 'win32':
-    matplotlib.use('TkAgg') # necessary for mac
-from matplotlib import pyplot as plt
-from tkinter import *
-from tkinter import filedialog
-from cavecalc.analyse import Evaluate, CDAPlotter
-import cavecalc.data.types_and_limits
-import cavecalc.gui
-import cavecalc.gui.mapping
-import cavecalc.gui.layout
-from cavecalc.gui.tooltips import TOOLTIPS
-from cavecalc.setter import NameSwitcher, SettingsObject
-from tkinter import Toplevel, Label  # Ensure Toplevel is imported
-from tkinter import messagebox
-
-# settings options hidden from plotting menus (useless clutter)
-HIDDEN_OPTS = [
-    'totals',  'molalities',   'isotopes',     'out_dir',
-    'phreeqc_log_file',        'phreeqc_log_file_name',
-    'database'] # options not available for plotting
-
-ns = NameSwitcher()
-
-
-def py2tk(dict):
-    """Converts a dict to Tkinter types.
-
-    Convert dictionary entries from doubles and strings to StringVar for use
-    with tkinter. Returns a modified copy.
-
-    Args:
-        dict: A dict with entries that are simple data types.
-    Returns:
-        A modified dict.
-    """
-
-    out = copy.copy(dict)
-    types = vars(cavecalc.data.types_and_limits).copy()
-
-    for k in dict.keys():
-        if type(types[k]) is bool:
-            out[k] = BooleanVar()
-            out[k].set(False)
-        elif dict[k] is not None:
-            out[k] = StringVar()
-            out[k].set(dict[k])
-        else:   # default is None (e.g. D_MgCa): show an empty, editable box
-            out[k] = StringVar()
-            out[k].set('')
-    return out
-
-def _parse_value_input(string, allow=[]):
-    """
-    Parses leftmost panel input to detect ranges of values or single values.
-    Returns either a double or a list of doubles.
-    """
-    a = string
-
-    # remove brackets
-    rm = ['(', ')', '[', ']']
-    for s in rm:
-        if s not in allow:
-            a = a.replace(s,'')
-
-    # replace commas with space
-    a = a.replace(',',' ')
-
-    #split string on spaces
-    a = a.split(' ')
-
-    # attempt conversion to float (most data types are numeric)
-    try:
-        b = [float(v) for v in a if v != '']
-    except ValueError:
-        b = [str(v) for v in a if v!= '']
-
-    # remove list structure from single entries
-    if len(b) == 1:
-        b = b[0]
-
-    return b
-
-def tk2py(dict, parse=False):
-    """Inverse of py2tk.
-
-    Convert a dict of tkinter StringVar types to a a dict understandable by
-    the cavecalc setter module.
-
-    Args:
-        dict: A dict full of GUI inputs (e.g. StringVar types)
-        parse (optional): If True, process numeric input to get a list of
-            values if possible. Default False.
-    Returns:
-        A dictionary of booleans, strings, lists and floats.
-    """
-
-    a = dict.copy()
-    for k in dict.keys():
-        if dict[k] is None:
-            a[k] = None
-        elif type(dict[k].get()) is str:
-            if parse:
-                a[k] = _parse_value_input(dict[k].get())
-                if a[k] == []:  # box left blank: use the default value
-                    a[k] = None
-            else:
-                a[k] = dict[k].get()
-        else:
-            a[k] = dict[k].get()
-
-    b = {k:v for k,v in a.items() if v is not None}
-    return b
-
-def gplot(  x_values, y_values, x_label, y_label,
-           label_vals, label_name ):
-    """Plot data in a new window.
-
-    This plotting function is a simplified version of the plotting code used in
-    the analyse module for use with the GUI. If x_values contains lists of
-    length 1, a single series is plotted, connecting data points from all
-    models together. If length > 1 then each model is plotted as a separate
-    series.
-
-    If more advanced plotting is required... use something else.
-
-    Args:
-        x_values: A list of lists containing the model output to be plotted on
-            the x-axis.
-        y_values: A list of lists containing the model output to be plotted on
-            the y-axis.
-        x_label (str): x-axis label.
-        y_label (Str): y-axis label.
-        label_vals = A list of values to label the series with.
-        label_name (str) = The name of the data in label_vals.
-
-    """
-
-    fig, ax = plt.subplots()
-
-    # if plotting... a single point from each model
-    if all(len(x) == 1 for x in x_values):
-        xs = [x[0] for x in x_values]
-        ys = [y[0] for y in y_values]
-
-        ax.plot(xs, ys, 'x--')
-
-        if all(x is None or y is None for x, y in zip(xs, ys)):
-            ax.text(0.5, 0.5, "No values at this step", ha='center',
-                    transform=ax.transAxes)
-
-        if label_name:
-            for label, x, y in zip(label_vals, xs, ys):
-                if x is None or y is None:  # e.g. no carbonate at this step
-                    continue
-                ax.annotate(    "%s=%s" % (label_name, label),
-                                xy = (x,y), fontsize=8)
-        plt.ylabel(y_label)
-        plt.xlabel(x_label)
-
-        plt.show(block=False)
-
-    # else plot each model as it's own series
-    else:
-        for (i, xs) in enumerate(x_values):
-            ys = y_values[i]
-            if label_name:
-                l_str = "%s: %s" % (label_name, label_vals[i])
-                ax.plot(xs, ys, label = l_str)
-                ax.legend(prop={'size':8})
-            else:
-                ax.plot(xs, ys)
-
-        plt.ylabel(y_label)
-        plt.xlabel(x_label)
-
-        plt.show(block=False)
-
-class Tooltip:
-    """Help text that appears when the mouse is over a widget."""
-
-    def __init__(self, widget, text):
-        self.widget = widget
-        self.text = text
-        self.tooltip = None
-
-        self.widget.bind("<Enter>", self.show_tooltip)
-        self.widget.bind("<Leave>", self.hide_tooltip)
-
-    def show_tooltip(self, event=None):
-        """Show the help text next to the mouse."""
-
-        if self.tooltip:
-            return
-
-        x, y, _, _ = self.widget.bbox("insert")
-        x += self.widget.winfo_rootx() + 25
-        y += self.widget.winfo_rooty() + 25
-
-        self.tooltip = Toplevel(self.widget)
-        self.tooltip.wm_overrideredirect(True)
-        self.tooltip.wm_geometry(f"+{x}+{y}")
-
-        label = Label(self.tooltip, text=self.text, background="lightyellow", relief="solid", borderwidth=1)
-        label.pack()
-
-    def hide_tooltip(self, event=None):
-        """Hide the help text."""
-
-        if self.tooltip:
-            self.tooltip.destroy()
-            self.tooltip = None
-
-class FileFindWidget(Frame):
-    """A Tkinter Widget for opening a file browser window."""
-
-    def __init__(self, master=None, value=None, mode=None):
-        super().__init__(master)
-        self.master = master
-        self.value = value
-
-        self.entry = Entry(self, textvariable=value).grid(row=0, column=0)
-
-        if mode.capitalize() == 'Load':
-            self.button = Button(self, text='browse', command= self._openfilename)
-        elif mode.capitalize() == 'Save':
-            self.button = Button(self, text='browse', command= self._saveasfilename)
-        elif mode.capitalize() == 'Dir':
-            self.button = Button(self, text='browse', command= self._getdirectory)
-        else:
-            raise ValueError("Mode %s not recognised. Use save or load." % mode)
-        self.button.grid(row=0, column=1)
-
-    def _openfilename(self, event=None):
-        """Choose a file to open."""
-
-        file_path = filedialog.askopenfilename()
-        if file_path:
-            self.value.set(file_path)
-
-    def _saveasfilename(self, event=None):
-        """Choose a file name to save to."""
-
-        file_path = filedialog.asksaveasfilename()
-        if file_path:
-            self.value.set(file_path)
-
-    def _getdirectory(self, event=None):
-        """Choose a folder."""
-
-        dir_path = filedialog.askdirectory()
-        if dir_path:
-            self.value.set(dir_path)
-
-class InputsRangeWidget(Frame):
-    """A compound widget for inputting a range of numeric values.
-
-    The InputsRangeWidget contains an Entry field for inputting a single (or
-    multiple values) manually. It also has a 'Set Range' button that opens
-    a new window for generating an equally-spaced sequence.
-    """
-
-    def __init__(self, master=None, value=None):
-        super().__init__(master)
-        self.master = master
-        self.value = value
-        self.min = DoubleVar()
-        self.max = DoubleVar()
-        self.steps = DoubleVar()
-
-        self.entry = Entry(self, textvariable=self.value)
-        self.entry.grid(row=0, column=0)
-        self.button = Button(self, text='*', command=self.select_range)
-        self.button.grid(row=0, column=1)
-
-    def select_range(self):
-        """Creates new window to input range information."""
-
-        def get_range():
-            """Turn the minimum, maximum and number of steps into values."""
-
-            try:
-                # Get and convert inputs
-                min_val = float(self.min.get())
-                max_val = float(self.max.get())
-                steps = int(float(self.steps.get()))  # Convert to integer
-
-                # Generate the range using linspace
-                vals = linspace(min_val, max_val, num=steps)
-                self.value.set(vals.tolist())
-                top.destroy()
-            except ValueError as e:
-                print(f"Error: {e}. Ensure all inputs are numbers.")
-            except TypeError as e:
-                print(f"Error: {e}. Ensure 'steps' is an integer.")
-
-        top = Toplevel(self)
-        top.title("Select Range")  # Set the window title
-        Label(top, text="Select Range").grid(row=0, columnspan=2)
-        Label(top, text="Min").grid(row=1)
-        Label(top, text="Max").grid(row=2)
-        Label(top, text="Steps").grid(row=3)
-
-        # Create entry fields for min, max, and steps
-        Entry(top, textvariable=self.min).grid(row=1, column=1)
-        Entry(top, textvariable=self.max).grid(row=2, column=1)
-        Entry(top, textvariable=self.steps).grid(row=3, column=1)
-
-        # Add OK and Cancel buttons
-        Button(top, text="OK", command=get_range).grid(row=4)
-        Button(top, text="Cancel", command=top.destroy).grid(row=4, column=1)
-
-class OptsWidget(Frame):
-    """A label with a drop-down menu."""
-
-    def __init__(self, master, parameter, value, options, row):
-        super().__init__(master)
-        self.r = row
-        self.master = master
-        self.parameter = parameter
-        self.value = value
-        self.options = options
-
-        assert type(options) is list
-
-        self.l = Label(master, text=self.parameter)
-        self.l.grid(row=self.r, column=0, sticky=W)
-        self.o = OptionMenu(master, self.value, *self.options)
-        self.o.grid(row=self.r, column=1)
 
 class CCInputGUI(object):
-    """The Cavecalc input GUI window."""
+    """The CaveCalc window."""
 
     def __init__(self, master):
-        """Initialise - Open the window."""
+        """Fill a window with the CaveCalc pages."""
 
         self.master = master
-
-        self.master.title('Cavecalc Model Input GUI')
-
-        # Show loading screen
-        self._show_loading_screen()
-        self._load_defaults()
-        self.CDA_input_path = StringVar()
-        self.CDA_path = StringVar()
+        self.theme = th.Theme(master)
+        self.job = None
+        self.waiting = None
+        self.per_model = SECONDS
         self.last_output = None     # folder of the latest run
-        self.construct_inputs()
+        px = self.theme.px
 
+        master.title('CaveCalc')
+        w = min(px(1240), master.winfo_screenwidth() - px(40))
+        h = min(px(860), master.winfo_screenheight() - px(110))
+        master.geometry('%ix%i+%i+%i' % (w, h, max((master.winfo_screenwidth()
+            - w) // 2, 0), max((master.winfo_screenheight() - h) // 3, 0)))
+        master.protocol('WM_DELETE_WINDOW', self.close)
+        # the mouse wheel scrolls the page, and never changes a menu choice
+        for e in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+            master.unbind_class('TCombobox', e)
 
-    def _show_loading_screen(self):
-        """Display a loading screen with a welcome message and call the initialization callback."""
+        self.theme.listeners.append(self._smallest)
+        self._smallest()
 
-        # Create a loading screen
-        loading_screen = Toplevel(self.master)
-        loading_screen.title("Welcome!")
+        self._make_inputs()
+        self._make_menus()
+        self._make_header()
+        self._make_footer()
+        self.tabs = ttk.Notebook(master)
+        self.tabs.pack(fill='both', expand=True)
+        self.tabs.enable_traversal()
+        self.data = None
+        self.inputs = InputsPage(self.tabs, self)
+        self.data = DataPage(self.tabs, self)
+        self.results = ResultsPage(self.tabs, self.theme)
+        for page, text in [(self.inputs, '1  Inputs'),
+                           (self.data, '2  Your data (optional)'),
+                           (self.results, '3  Results')]:
+            self.tabs.add(page, text=text)
+        for v in self.vars.values():
+            v.trace_add('write', lambda *a: self.changed())
+        self.folder.trace_add('write', lambda *a: self.changed())
+        self.check()
 
-        # Set the dimensions and position of the loading screen
-        loading_screen.geometry("300x150")
+    # Building the window
 
-        # Create a label with the welcome message
-        label = Label(loading_screen, text="Welcome to CaveCalc v2.0", font=("Arial", 16))
-        label.pack(expand=True)
+    def _smallest(self):
+        """Stop the window from being made too small to use."""
 
-        # Create another label for the additional message
-        additional_label = Label(loading_screen, text="Always go feet first into CaveCalc", font=("Arial", 12,))
-        additional_label.pack(expand=True)
+        px, m = self.theme.px, self.master
+        m.minsize(min(px(720), m.winfo_screenwidth() - 40),
+                  min(px(480), m.winfo_screenheight() - 110))
 
-        def close_loading_screen():
-            """Close the loading screen."""
+    def _make_inputs(self):
+        """Make a variable for every input, holding its usual value."""
 
-            loading_screen.destroy()
-
-        # Close the loading screen after 10 seconds
-        loading_screen.after(10000, close_loading_screen)
-
-    def _loop_gen(self, layout_numbers):
-        """List the inputs in a section of the window, in display order.
-
-        Args:
-            layout_numbers: Section number(s), as given in layout.py.
-        Returns:
-            A list of (input name, widget type).
-        """
-
-        ln = layout_numbers
-        if type(ln) is int:
-            ln = [ln]
-        elif type(ln) is not list:
-            raise TypeError("layout_numbers must be int or list of ints.")
-
-        # Desired order of variables
-        desired_order = [
-        'user_filepath',
-        'tolerance_d13C',
-        'tolerance_d18O',
-        'tolerance_DCP',
-        'tolerance_d44Ca',
-        'tolerance_MgCa',
-        'tolerance_SrCa',
-        'tolerance_BaCa',
-        'tolerance_UCa',
-        'out_dir'
-        ]
-
-        # Generate the list of settings based on layout numbers
-        g = [(k, self.layout[k][1]) for k in self.settings.keys() if self.layout[k][0] in ln]
-
-        # Sort based on the desired order
-        return sorted(g, key=lambda tup: desired_order.index(tup[0]) if tup[0] in desired_order else float('inf'))
-
-
-    def get_ln(self, key):
-        """Gets the layout index number of 'key'"""
-
-        try:
-            return self.layout[key][1]
-        except KeyError:
-            return self.layout[ns(key)][1]
-
-    def _load_defaults(self):
-        """Fill the window with the default settings."""
-
-        self.d = SettingsObject()
-
-        self.units = vars(cavecalc.data.types_and_limits).copy()
-        self.layout = vars(cavecalc.gui.layout).copy()
-
-        settings = self.d.dict()
-        self.settings = py2tk(settings)
-
-    def _plot_CDA(self):
-        """Opens the plotting window with the user-provided file paths."""
-        s = self.settings.copy()
-        dir1 = s.pop('user_filepath').get()
-        dir2 = self.CDA_path.get()
-
-        if not dir1 or not dir2:
-            print("Both file paths are required!")
-            return
-
-        # accept either the output folder or the CDA_Results folder inside it
-        if os.path.isdir(os.path.join(dir2, 'CDA_Results')):
-            dir2 = os.path.join(dir2, 'CDA_Results')
-
-        try:
-            plotter = CDAPlotter()
-            print("Plotting...")
-            plotter.plot_CDA(dir1, dir2, show=False)
-            plt.show(block=False)
-            plt.pause(1)
-        except Exception as e:
-            print(f"Error while plotting: {e}")
-
-    def _preview_vpdb(self):
-        """Show the rainfall d18O values converted from VSMOW to VPDB.
-
-        For information only. The value in the box is not changed.
-        """
-
-        values = _parse_value_input(self.settings['atm_d18O'].get())
-        if type(values) is not list:
-            values = [values]
-        try:
-            lines = ["%g VSMOW  =  %.2f VPDB" % (v, 0.97001 * v - 29.99)
-                     for v in values]
-        except TypeError:
-            lines = []
-        if not lines:
-            messagebox.showerror("Preview as VPDB",
-                "Please enter rainfall d18O as a number, or several numbers "
-                "separated by spaces.")
-            return
-        messagebox.showinfo("Preview as VPDB",
-            "If your rainfall value is in VSMOW:\n\n" + "\n".join(lines) +
-            "\n\nThis does not change the box. For the CDA, type the VPDB "
-            "value into the box yourself.")
-
-    def _show_help(self):
-        """Opens the CDA_help.txt file in the default text viewer."""
-        try:
-            # Locate the help file within the cavecalc.gui package using importlib.resources
-            with importlib.resources.path(cavecalc.gui, 'CDA_help.txt') as help_file_path:
-                help_file_path_str = str(help_file_path)  # Convert PosixPath to string
-
-                # Open the file with the default application
-                if subprocess.os.name == 'nt':  # For Windows
-                   subprocess.run(['start', help_file_path_str], shell=True)
-                elif subprocess.os.name == 'posix':  # For macOS and Linux
-                     if 'darwin' in subprocess.os.uname().sysname.lower():  # For macOS
-                         subprocess.run(['open', help_file_path_str])
-                     else:  # For Linux
-                         subprocess.run(['xdg-open', help_file_path_str])
-                else:
-                    print("Unsupported operating system for opening help files.")
-        except Exception as e:
-            print(f"Error while opening help file: {e}")
-
-
-    def construct_inputs(self):
-        """Frame 1 contains the left-hand panel of the input GUI."""
-
-        def add_things_to_frame(frame, layout_number, header_text, i, highlight=False, font=None):
-            """Add a section of inputs to the window.
-
-            Args:
-                frame: The frame to add them to.
-                layout_number: The section number, as given in layout.py.
-                header_text: The title of the section.
-                i: The first row to use.
-                highlight: If True, draw a border round the section.
-            Returns:
-                The next free row.
-            """
-
-            if highlight:
-                # Create a frame to highlight the section with a dark green border
-                highlight_frame = Frame(frame, bd=2, relief='solid', highlightbackground='green', highlightcolor='green', padx=10, pady=10)
-                highlight_frame.grid(row=i, column=0, columnspan=3, sticky='nsew', pady=5)
-                frame = highlight_frame  # Use the highlighted frame as the current frame
-
-            l = Label(frame, text=header_text, font="-size 13")
-            l.grid(row=i,columnspan=2, sticky=SW, pady=3)
-            i += 1
-            for a, b in self._loop_gen(layout_number):
-                color = 'red' if a in ['soil_d13C', 'soil_pCO2', 'cave_pCO2', 'gas_volume','temperature','atm_d18O'] else 'black'
-                if b == 'A':
-                    label = Label(frame, text=ns(a), fg=color)
-                    label.grid(row=i, sticky=W)
-
-                    Tooltip(label, TOOLTIPS.get(a, 'No information available'))
-
-                    x = InputsRangeWidget(frame, self.settings[a])
-                    x.grid(row=i, column=1, sticky=W)
-
-                    if a == 'atm_d18O':
-                        Button(frame, text="Preview as VPDB",
-                               command=self._preview_vpdb).grid(row=i, column=2, sticky=W)
-
-                elif b == 'B': # text without range
-                    label = Label(frame, text=ns(a), fg=color)
-                    label.grid(row=i, sticky=W)
-                    # Add tooltip for variable if available
-                    Tooltip(label, TOOLTIPS.get(a, 'No information available'))
-                    x = Entry(frame, textvariable=self.settings[a], width=25)
-                    x.grid(row=i, column=1, columnspan=2, sticky=W)
-                elif b == 'C': # options menu
-
-                    x = OptsWidget( frame, ns(a), self.settings[a],
-                                    self.units[a], row=i )
-                    x.grid(row=i, column=0, sticky=W)
-                elif b == 'D': # check button
-                    label = Label(frame, text=ns(a), fg=color)
-                    label.grid(row=i, sticky=W)
-                    # Add tooltip for variable if available
-                    Tooltip(label, TOOLTIPS.get(a, 'No information available'))
-                    r = Checkbutton( frame, variable=self.settings[a],
-                                     onvalue=True, offvalue=False )
-                    r.grid(row=i, column=1)
-                elif b == 'E': # load button
-                    label = Label(frame, text=ns(a), fg=color)
-                    label.grid(row=i, sticky=W)
-                    # Add tooltip for variable if available
-                    Tooltip(label, TOOLTIPS.get(a, 'No information available'))
-                    f = FileFindWidget( frame, value=self.settings[a],
-                                        mode='load')
-                    f.grid(row=i, column=1)
-                elif b == 'F': # save button
-                    label = Label(frame, text=ns(a), fg=color)
-                    label.grid(row=i, sticky=W)
-                    # Add tooltip for variable if available
-                    Tooltip(label, TOOLTIPS.get(a, 'No information available'))
-                    f = FileFindWidget( frame, value=self.settings[a],
-                                        mode='dir')
-                    f.grid(row=i, column=1)
-                i += 1
-
-            # Add the buttons for "CDA Mode" only if it matches this section
-            if header_text == 'CDA Settings':
-
-                # Create a frame for file paths
-                file_paths_frame = Frame(frame)
-                file_paths_frame.grid(row=i + 2, column=0, columnspan=3, pady=5)
-
-                # Add heading
-                heading = Label(file_paths_frame, text="Plot CDA results vs measured data", font="-size 12 -weight bold")
-                heading.grid(row=0, column=0, columnspan=2, pady=10)
-
-
-                # Use FileFindWidget for CDA path
-                Label(file_paths_frame, text="CDA results path:").grid(row=2, column=0, sticky=W)
-                FileFindWidget(file_paths_frame, value=self.CDA_path, mode='dir').grid(row=2, column=1)
-
-                # Button to trigger plotting
-                Button(file_paths_frame, text="Plot", command=self._plot_CDA).grid(row=3, columnspan=3)
-
-                # Button to open help file
-                Button(file_paths_frame, text="Help", command=self._show_help).grid(row=5, column=0, columnspan=3, pady=10)
-
-            return i
-
-
-        def toggle_expand_collapse(section_name):
-            """Toggle the visibility of the expandable frame for a given section."""
-            frame = self.expandable_frames.get(section_name)
-            if frame is None:
-                return  # Frame not found
-            if frame.winfo_ismapped():
-                frame.grid_forget()
-                self.toggle_buttons[section_name].config(text=f"▼ {section_name}")
+        self.vars, self.usual = {}, {}
+        for k, v in SettingsObject().dict().items():
+            if k in HIDDEN:
+                continue
+            if type(getattr(limits, k)) is bool:
+                self.vars[k] = tk.BooleanVar(self.master, v)
+                self.usual[k] = v
             else:
-                frame.grid(row=row_indices[section_name], column=0, sticky='nsew')
-                self.toggle_buttons[section_name].config(text=f"▲ {section_name}")
+                if k == 'database':
+                    v = os.path.basename(v)
+                v = '' if v is None else ' '.join(plain(v).split())
+                self.vars[k] = tk.StringVar(self.master, v)
+                self.usual[k] = v
+        # called settings in scripts that open the window
+        self.settings = self.vars
+        self.data_file = tk.StringVar(self.master)
+        self.folder = tk.StringVar(self.master, os.path.join(
+            start_folder(), 'cavecalc_output'))
 
-        px = 5 # padding between frames
-        py = 2 # padding between frames
+    def _make_menus(self):
+        """Make the menu bar and the keyboard shortcuts."""
 
-        # Initialize dictionaries only once
-        self.expandable_frames = {}
-        self.toggle_buttons = {}
-        row_indices = {}
+        root = self.master
+        bar = tk.Menu(root)
+        mac = root.tk.call('tk', 'windowingsystem') == 'aqua'
+        if root.tk.call('tk', 'windowingsystem') == 'x11':
+            bar.configure(bg=th.CARD, fg=th.TEXT, relief='flat', borderwidth=0,
+                          activebackground=th.BLUE_PALE,
+                          activeforeground=th.TEXT)
+        key, name = ('Command', 'Cmd') if mac else ('Control', 'Ctrl')
 
-        # Create Frame 1 with collapsible sections
+        def menu(title, items):
+            m = tk.Menu(bar, tearoff=0)
+            for item in items:
+                if item is None:
+                    m.add_separator()
+                    continue
+                text, command, shortcut, event = (item + (None, None))[:4]
+                m.add_command(label=text, command=command, accelerator='%s+%s' %
+                              (name, shortcut) if shortcut else '')
+                if event:
+                    root.bind('<%s-%s>' % (key, event),
+                              lambda e, c=command: (c(), 'break')[1])
+            bar.add_cascade(label=title, menu=m)
 
-        F1 = Frame(self.master)
-        Label(F1, text='', font="-size 12 -weight bold").grid(row=0, columnspan=3)
+        menu('File', [
+            ('Open inputs…', self.open_inputs, 'O', 'o'),
+            ('Save inputs…', self.save_inputs, 'S', 's'),
+            ('Save as a Python script…', self.save_script), None,
+            ('Open earlier results…', self.open_results), None,
+            ('Close', self.close)])
+        bar.add_cascade(label='Examples', menu=self.example_menu(bar))
+        menu('View', [
+            ('Larger text', lambda: self.theme.resize(1), '+', 'equal'),
+            ('Smaller text', lambda: self.theme.resize(-1), '-', 'minus'),
+            ('Normal text', lambda: self.theme.resize(0), '0', 'Key-0')])
+        root.bind('<%s-plus>' % key, lambda e: self.theme.resize(1))
+        menu('Help', [
+            ('User manual', lambda: self.web(MANUAL)),
+            ('Help with the CDA', self.show_cda_help),
+            ('Keyboard shortcuts', self.show_shortcuts), None,
+            ('How to cite CaveCalc', self.show_citation),
+            ('Ask a question or report a problem',
+             lambda: self.web(GITHUB + '/issues'))])
+        root.bind('<F5>', lambda e: self.run())
+        root.bind('<%s-Return>' % key, lambda e: self.run())
+        for i in range(3):
+            root.bind('<%s-Key-%i>' % (key, i + 1),
+                      lambda e, i=i: self.tabs.select(i))
+        root.configure(menu=bar)
 
+    def example_menu(self, master):
+        """Make a menu of the examples."""
 
-        section_names = [
-        ('Atmospheric End-member', 10),
-        ('Soil Gas End-member', 11),
-        ('Mixed Gas', 12),
-        ('Cave Air', 17),
-        ('File IO Settings', 4),
-        ]
-        current_row = 1
+        m = tk.Menu(master, tearoff=0)
+        for name in EXAMPLES:
+            m.add_command(label=name, command=lambda n=name: self.example(n))
+        m.add_separator()
+        m.add_command(label='Compare with measured data (CDA)',
+                      command=self.example_cda)
+        return m
 
+    def _make_header(self):
+        px = self.theme.px
+        f = ttk.Frame(self.master, style='Page.TFrame')
+        f.pack(fill='x', padx=px(20), pady=(px(12), px(6)))
+        ttk.Label(f, text='CaveCalc', style='PageH1.TLabel').pack(side='left')
+        ttk.Label(f, text='Always go feet first into CaveCalc',
+                  style='PageMuted.TLabel').pack(side='left', padx=px(14),
+                                                 pady=(px(8), 0))
+        ttk.Button(f, text='User manual', style='PageLink.TButton',
+                   command=lambda: self.web(MANUAL)).pack(side='right')
+        for text, step, name in [('A+', 1, 'Larger text'),
+                                 ('A−', -1, 'Smaller text')]:
+            b = ttk.Button(f, text=text, width=3, style='PageLink.TButton',
+                           command=lambda s=step: self.theme.resize(s))
+            b.configure(style='PageLink.TButton')
+            b.pack(side='right')
 
-        for section_name, layout_number in section_names:
-            if section_name == 'File IO Settings':
-                # Special case for 'File IO Settings'
-                i = add_things_to_frame(F1, 4, 'File IO Settings', current_row)
-            else:
-                # Add toggle button
-                self.toggle_buttons[section_name] = Button(F1, text=f"▼ {section_name}", command=lambda s=section_name: toggle_expand_collapse(s))
-                self.toggle_buttons[section_name].grid(row=current_row, column=0, sticky=W)
+    def _make_footer(self):
+        """Make the bar with the output folder and the Run button."""
 
-                # Create expandable frame for the section
-                self.expandable_frames[section_name] = Frame(F1)
-                current_row += 1
+        px = self.theme.px
+        outer = tk.Frame(self.master, bg=th.CARD, highlightthickness=1,
+                         highlightbackground=th.LINE)
+        outer.pack(side='bottom', fill='x')
+        f = self.footer = ttk.Frame(outer)
+        f.pack(fill='x', padx=px(20), pady=px(12))
+        f.columnconfigure(0, weight=1)
 
-                # Add section contenrt
-                i = add_things_to_frame(self.expandable_frames[section_name], layout_number, section_name, 0, highlight=True, font="-size 13 -weight bold")
-                row_indices[section_name] = current_row
+        # before a run
+        a = self.ready = ttk.Frame(f)
+        a.grid(row=0, column=0, sticky='ew', padx=(0, px(20)))
+        a.columnconfigure(1, weight=1)
+        ttk.Label(a, text='Save results in').grid(row=0, column=0, sticky='w',
+                                                  padx=(0, px(10)))
+        ttk.Entry(a, textvariable=self.folder, font='cc.body').grid(
+            row=0, column=1, sticky='ew')
+        ttk.Button(a, text='Choose folder…', command=self.choose_folder).grid(
+            row=0, column=2, padx=(px(8), 0))
+        line = ttk.Frame(a)
+        line.grid(row=1, column=0, columnspan=3, sticky='ew', pady=(px(6), 0))
+        self.note = ttk.Label(line, style='CardMuted.TLabel')
+        self.note.pack(side='left')
+        self.fix = ttk.Button(line, text='Show me', style='Link.TButton',
+                              command=self.show_problem)
+        self.new_folder = ttk.Button(line, text='Use a new folder',
+            style='Link.TButton', command=self.use_new_folder)
 
-                # Increment the row for the next section
-                current_row += 1
+        # during a run
+        b = self.running = ttk.Frame(f)
+        b.columnconfigure(0, weight=1)
+        self.progress = ttk.Progressbar(b, mode='indeterminate')
+        self.progress.grid(row=0, column=0, sticky='ew', pady=(px(6), px(6)))
+        line = ttk.Frame(b)
+        line.grid(row=1, column=0, sticky='ew')
+        self.progress_text = ttk.Label(line)
+        self.progress_text.pack(side='left')
+        ttk.Button(line, text='Show details', style='Link.TButton',
+                   command=self.show_log).pack(side='left', padx=px(12))
 
-        F1.pack(side='left', fill=Y, anchor='n', padx=px, pady=py)
+        self.button = ttk.Button(f, text='Run', style='Main.TButton',
+                                 command=self.run, width=14)
+        self.button.grid(row=0, column=1)
+        self.theme.listeners.append(self._steady_footer)
+        self._steady_footer()
 
-        # Create Frame 3 with collapsible sections
-        F2 = Frame(self.master)
-        Label(F2, text='', font="-size 12 -weight bold").grid(row=0, columnspan=3)
+    def _steady_footer(self):
+        """Keep the bar at one height, so that the page above stays still."""
 
+        shown = self.new_folder.winfo_manager()
+        if not shown:
+            self.new_folder.pack(side='left')
+        self.master.update_idletasks()
+        self.footer.rowconfigure(0, minsize=max(
+            self.ready.winfo_reqheight(), self.running.winfo_reqheight()))
+        if not shown:
+            self.new_folder.pack_forget()
 
-        section_names = [
-        ('Soil Metals (Chloride Salts)', 16),
-        ('Bedrock Chemistry', 13),
-        ('Bedrock Dissolution Conditions', 14),
-        ('General', 15),
-        ]
+    # Checking the inputs
 
-        current_row =1
-        for section_name, layout_number in section_names:
-            # Add toggle button
-            self.toggle_buttons[section_name] = Button(F2, text=f"▼ {section_name}", command=lambda s=section_name: toggle_expand_collapse(s))
-            self.toggle_buttons[section_name].grid(row=current_row, column=0, sticky=W)
-            # Create expandable frame for the section
-            self.expandable_frames[section_name] = Frame(F2)
-            current_row += 1
+    def changed(self):
+        """Something has been typed: check it once the typing pauses."""
 
-            # Add section content
-            i = add_things_to_frame(self.expandable_frames[section_name], layout_number, section_name, 0, highlight=True, font="-size 13 -weight bold")
-            row_indices[section_name] = current_row
+        if self.waiting:
+            self.master.after_cancel(self.waiting)
+        self.waiting = self.master.after(150, self.check)
 
-            # Increment the row for the next section
-            current_row += 1
+    def check(self):
+        """Check every box, and say what the Run button will do. Returns True
+        if everything is fine."""
 
+        if self.waiting:
+            self.master.after_cancel(self.waiting)
+            self.waiting = None
+        if self.data is None or not hasattr(self, 'results'):
+            return False
+        self.bad = [(self.inputs, r) for r in self.inputs.check()]
+        self.bad += [(self.data, r) for r in self.data.check()]
+        rows = self.inputs.rows
+        self.count = math.prod(max(len(r.values), 1) for r in rows.values())
 
-        F2.pack(side='left', fill=Y, anchor='n', padx=px, pady=py)
-        self.F2 = F2
+        has_data = bool(self.data_file.get().strip())
+        problem = ''
+        if self.bad:
+            n = len(self.bad)
+            problem = '%i box%s need%s fixing.' % (
+                n, '' if n == 1 else 'es', 's' if n == 1 else '')
+        elif has_data and self.data.problem:
+            problem = 'There is a problem with your data file.'
+        elif not self.folder.get().strip():
+            problem = 'Choose a folder for the results.'
+        else:
+            problem = self._clash(rows, has_data)
+        self.problem = problem
 
-        # Create Frame 3 with collapsible sections
-        F3 = Frame(self.master)
-        Label(F3, text='', font="-size 12 -weight bold").grid(row=0, columnspan=3)
+        for w in (self.fix, self.new_folder):
+            w.pack_forget()
+        if problem:
+            self.note.configure(text='⚠ ' + problem, style='Error.TLabel')
+            if self.bad or self.data.problem:
+                self.fix.pack(side='left', padx=self.theme.px(8))
+        else:
+            text = '%s model%s, about %s.' % (format(self.count, ','),
+                '' if self.count == 1 else 's',
+                self._time(self.count * self.per_model))
+            style = 'CardMuted.TLabel'
+            dry = self._dry(rows)
+            if dry:
+                text, style = '⚠ ' + dry, 'Error.TLabel'
+            elif os.path.exists(os.path.join(self.folder.get(),
+                                             'settings_results.csv')):
+                text += '  This folder already has results. New ones will be ' \
+                        'added to its table.'
+                self.new_folder.pack(side='left', padx=self.theme.px(8))
+            self.note.configure(text=text, style=style)
+        if not self.job:
+            self.button.configure(text='Run with the CDA' if has_data else
+                                  'Run', width=16 if has_data else 14)
+            self.button.state(['disabled' if problem else '!disabled'])
+        return not problem
 
+    @staticmethod
+    def _clash(rows, has_data):
+        """Combinations of inputs that can't be run."""
 
-        # Define sections
-        sections = [
-        ('Aragonite/Calcite Mode', 5),
-        ('Partition Coefficient Overrides', 19),
-        ('Scripting Options', 2),
-        ('Additional PHREEQC output', 3),
-        ('CDA Settings', 1),
-        ]
+        v = lambda k: rows[k].var.get()
+        if (v('reprecip') and v('bedrock_mineral') == 'Calcite' and
+                v('precipitate_mineralogy') == 'Aragonite'):
+            return 'Carbonate can\'t form again in calcite bedrock if the ' \
+                   'speleothem is aragonite. Change one of them.'
+        if has_data and v('kinetics_mode') in ('degas_only', 'diss_only'):
+            return 'The CDA needs carbonate, and this degassing mode doesn\'t ' \
+                   'form any.'
+        if v('kinetics_mode') == 'single_step_degassing' and \
+                0 in rows['cave_air_volume'].values:
+            return 'single_step_degassing needs a volume of cave air above 0.'
+        return ''
 
-        current_row = 1
-        for section_name, layout_number in sections:
+    @staticmethod
+    def _dry(rows):
+        """Warn if no carbonate is likely to form."""
 
-            # Add toggle button
-            self.toggle_buttons[section_name] = Button(F3, text=f"▼ {section_name}", command=lambda s=section_name: toggle_expand_collapse(s))
-            self.toggle_buttons[section_name].grid(row=current_row, column=0, sticky=W)
+        soil, cave = rows['soil_pCO2'].values, rows['cave_pCO2'].values
+        if rows['kinetics_mode'].var.get() in ('degas_only', 'diss_only'):
+            return ''
+        if soil and cave and max(soil) <= min(cave):
+            return 'Carbonate may not form, because there is no more CO₂ in ' \
+                   'the soil than in the cave.'
+        return ''
 
-            # Create expandable frame for the section
-            self.expandable_frames[section_name] = Frame(F3)
-            current_row += 1
+    def show_problem(self):
+        """Go to the first thing that needs fixing."""
 
-            # Add section content
-            i = add_things_to_frame(self.expandable_frames[section_name], layout_number, section_name, 0, highlight=True, font="-size 13 -weight bold")
-            row_indices[section_name] = current_row
+        if self.bad:
+            page, row = self.bad[0]
+            self.tabs.select(page)
+            page.go_to(row) if page is self.inputs else row.box.focus_set()
+        else:
+            self.tabs.select(self.data)
 
+    @staticmethod
+    def _time(seconds):
+        """Describe a length of time roughly."""
 
-            # Increment the row for the next section
-            current_row += 1
+        if seconds < 50:
+            return '%i seconds' % max(5 * round(seconds / 5), 5) \
+                if seconds > 2 else '2 seconds'
+        if seconds < 5400:
+            m = max(round(seconds / 60), 1)
+            return '%i minute%s' % (m, '' if m == 1 else 's')
+        return '%.1f hours' % (seconds / 3600)
 
+    # The output folder
 
-        # Add Run button
-        RunButton = Button(F3, text="Run CaveCalc only!", command=lambda: self._run_models())
-        RunButton.grid(row=i, column=0, sticky=W, padx=0, pady=(35, 1))
+    def choose_folder(self):
+        """Ask for the output folder."""
 
-        RunCDAButton = Button(F3, text="Run CaveCalc with CDA!", command=self.run_models_CDA)
-        RunCDAButton.grid(row=i + 1, column=0, sticky=W, padx=0, pady=1)
+        d = filedialog.askdirectory(parent=self.master, title='Where should '
+                                    'the results go?')
+        if d:
+            self.folder.set(os.path.normpath(d))
 
+    def use_new_folder(self):
+        """Change to a similar folder name that is not in use."""
 
-        # Add link to output GUI
-        LinkButton = Button(F3, text="CaveCalc Output", command=lambda: CCAnalyseGUI(Toplevel(self.master), self.last_output))
-        LinkButton.grid(row=i + 2, column=0, sticky=W, padx=0, pady=2)  # Place below the Run buttons
+        base = self.folder.get().rstrip('/\\')
+        stem, _, end = base.rpartition('_')
+        n = 2
+        if stem and end.isdigit():
+            base, n = stem, int(end) + 1
+        while os.path.exists('%s_%i' % (base, n)):
+            n += 1
+        self.folder.set('%s_%i' % (base, n))
 
+    # Running
 
-        F3.pack(side='left', anchor='n', padx=px, pady=py)
-        self.F3 = F3
+    def get_settings(self):
+        """The inputs, in the form that ForwardModels takes."""
 
+        out = {}
+        for k, var in self.vars.items():
+            v = var.get()
+            if type(getattr(limits, k)) is tuple:
+                v = parse_values(v)
+                if not v:
+                    continue        # left blank: use the usual value
+                v = v[0] if len(v) == 1 else v
+            elif getattr(limits, k) == 'str' and v == self.usual[k]:
+                continue            # keep the usual text exactly as it is
+            out[k] = v
+        out['soil_pH'] = float(SettingsObject().get('soil_pH'))
+        path = self.data_file.get().strip()
+        out['user_filepath'] = os.path.abspath(path) if path else ''
+        return out
 
-    def _run_models(self):
-        """Run CaveCalc with the settings in the window, save the output and
-        say how it went."""
+    def run(self):
+        """Run the models, or stop them if they are running."""
 
-        title = self.master.title()
-        self.master.title('CaveCalc is running. Progress is in the other window')
-        self.master.update()
-        try:
-            out_dir, n, dry = self._run_and_save()
-        except Exception as e:
-            traceback.print_exc()
-            messagebox.showerror("CaveCalc stopped", "%s\n\nThere may be more "
-                "detail in the window where you started CaveCalc." % e)
+        if self.job:
+            self.stop()
             return
-        finally:
-            self.master.title(title)
+        if not self.check():
+            self.show_problem()
+            return
+        if self.count > 300 and not messagebox.askokcancel('Run CaveCalc',
+                'This will run %s models, which may take about %s.\n\nYou can '
+                'keep using your computer, and stop it at any time.' % (
+                format(self.count, ','), self._time(self.count *
+                self.per_model)), parent=self.master):
+            return
+        folder = os.path.abspath(os.path.expanduser(
+            self.folder.get().strip()))
+        try:
+            os.makedirs(folder, exist_ok=True)
+            table = os.path.join(folder, 'settings_results.csv')
+            if os.path.exists(table):   # Excel stops it being changed
+                open(table, 'a').close()
+        except OSError as e:
+            messagebox.showerror('CaveCalc can\'t save there', 'If '
+                'settings_results.csv is open in another program, such as '
+                'Excel, close it and run again. Otherwise, choose a different '
+                'folder.\n\n%s' % e, parent=self.master)
+            return
+        self.job = Job(self.get_settings(), folder)
+        self.job.folder = folder
+        self.job.started = self.job.first = time.time()
+        self.ready.grid_remove()
+        self.running.grid(row=0, column=0, sticky='ew',
+                          padx=(0, self.theme.px(20)))
+        self.progress.configure(mode='indeterminate')
+        self.progress.start(15)
+        self.progress_text.configure(text='Starting…')
+        self.button.configure(text='Stop', style='TButton')
+        self._follow()
 
-        self.last_output = out_dir
-        print("Done.")
-        message = ("%i model%s saved in:\n%s\n\nsettings_results.csv opens in "
-            "Excel. To draw graphs, click CaveCalc Output." % (n, ' is' if
-            n == 1 else 's are', out_dir))
+    def _follow(self):
+        """Keep the progress bar up to date until the models finish."""
+
+        job = self.job
+        finished = job.update()
+        if job.total:
+            if str(self.progress.cget('mode')) != 'determinate':
+                self.progress.stop()
+                self.progress.configure(mode='determinate', maximum=job.total)
+                job.first = time.time()
+            self.progress.configure(value=job.done)
+            text = 'Model %i of %i' % (min(job.done + 1, job.total), job.total)
+            if job.done >= job.total:
+                text = 'Saving the results…'
+            elif job.done >= 2:
+                each = (time.time() - job.first) / job.done
+                left = each * (job.total - job.done)
+                text += ', about %s left' % self._time(left)
+                self.per_model = each
+            self.progress_text.configure(text=text)
+        if finished:
+            self._finish()
+        else:
+            self.master.after(120, self._follow)
+
+    def _finish(self):
+        """Say how it went, and show the results."""
+
+        job, self.job = self.job, None
+        self.last_job = job
+        result = job.result()
+        self.progress.stop()
+        self.running.grid_remove()
+        self.ready.grid()
+        self.button.configure(style='Main.TButton')
+        self.check()
+        if job.stopped:
+            self.note.configure(text='Stopped. These models were not saved.',
+                                style='CardMuted.TLabel')
+            return
+        if 'error' in result:
+            if messagebox.askyesno('CaveCalc stopped', '%s\n\nDo you want to '
+                    'see the details?' % result['error'], icon='error',
+                    default='no', parent=self.master):
+                self.show_log()
+            return
+
+        n, dry = result['models'], result['dry']
+        text = '%i model%s finished and saved in %s.' % (
+            n, '' if n == 1 else 's', job.folder)
+        lost = result['asked'] - n
+        if lost > 0:
+            text += '\n⚠ %i model%s did not work, and %s left out.' % (
+                lost, '' if lost == 1 else 's', 'is' if lost == 1 else 'are')
         if dry:
-            message += ("\n\nNo carbonate formed in %i of them, usually because "
-                "the water can't lose CO2 to the cave air. Try a higher soil gas "
-                "pCO2 or gas volume, or a lower cave air pCO2." % dry)
-        if self.settings['user_filepath'].get() and not os.path.exists(
-                os.path.join(out_dir, 'CDA_Results', 'Matches.csv')):
-            message += ("\n\nThe CDA found no matches. Try a wider range of "
-                "inputs, or larger tolerances.")
-        messagebox.showinfo("CaveCalc has finished", message)
+            text += ('\n⚠ No carbonate formed in %s, usually because the water '
+                'can\'t lose CO₂ to the cave air. Try more CO₂ in the soil, '
+                'more soil gas for the water to meet, or less CO₂ in the '
+                'cave.' % ('this model' if n == 1 else '%i of them' % dry))
+        self.last_output = job.folder
+        if n and self.results.load(job.folder, message=text):
+            self.tabs.select(self.results)
+            if self.data_file.get().strip():
+                self.results.tabs.select(self.results.match_tab)
 
-    def _run_and_save(self):
-        """Run the models. Returns the output folder, the number of models, and
-        how many of them should have formed carbonate but did not."""
+    def stop(self):
+        """Stop the models, after checking."""
 
-        s = self.settings.copy()
-        out_dir = s.pop('out_dir').get()
+        if messagebox.askyesno('Stop the models?', 'The models that have '
+                'finished will not be saved.', parent=self.master) and self.job:
+            self.job.stop()
 
-        # Inputs of type 'A' can hold a range of values, so need parsing
-        d1 = {k:v for (k,v) in s.items() if self.get_ln(k) != 'A'}
-        d2 = {k:v for (k,v) in s.items() if self.get_ln(k) == 'A'}
-        d1 = ns(tk2py(d1, parse=False))
-        d2 = ns(tk2py(d2, parse=True))
+    def close(self):
+        """Close the window."""
 
-        p = cavecalc.forward_models.ForwardModels(settings={**d1, **d2},
-                                                  output_dir=out_dir)
-        p.run_models()
-        p.save()
+        if self.job:
+            if not messagebox.askyesno('Models are still running', 'Stop them '
+                    'and close CaveCalc?', parent=self.master):
+                return
+            self.job.stop()
+        self.master.destroy()
 
-        dry = 0
-        if self.settings['kinetics_mode'].get() not in ('degas_only', 'diss_only'):
-            for r, i in p.results:
-                dry += not any('CaCO3_precipitation' in d for d in r['step_desc'])
-        return os.path.abspath(out_dir), len(p.results), dry
+    # Examples, and opening and saving inputs
 
-    def run_models_CDA(self):
-        """Run CaveCalc with the CDA, if measured data has been given."""
+    def set_inputs(self, values):
+        """Set some inputs, and put the rest back to their usual values."""
 
-        if not self.settings['user_filepath'].get():
-            messagebox.showwarning("Warning", "User needs to specify input file in CDA Settings")
+        for k, var in self.vars.items():
+            var.set(values.get(k, self.usual[k]))
+
+    def reset(self):
+        """Put everything back to its usual value."""
+
+        if messagebox.askokcancel('Start again', 'Put every input back to its '
+                'usual value, and remove your data file from the window? Your '
+                'files and results are kept.', parent=self.master):
+            self.set_inputs({})
+            self.data_file.set('')
+
+    def example(self, name):
+        """Fill in one of the examples."""
+
+        self.set_inputs(EXAMPLES[name])
+        self.data_file.set('')
+        self.tabs.select(self.inputs)
+        self._example_folder()
+
+    def example_cda(self):
+        """Fill in the CDA example, and make a copy of its data."""
+
+        folder = start_folder()
+        path = os.path.join(folder, 'cavecalc_example_data.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(EXAMPLE_DATA)
+        self.set_inputs(EXAMPLE_CDA)
+        self.data_file.set(path)
+        self.tabs.select(self.data)
+        self._example_folder()
+
+    def _example_folder(self):
+        """Keep examples out of folders that already have results."""
+
+        if os.path.exists(os.path.join(self.folder.get(),
+                                       'settings_results.csv')):
+            self.use_new_folder()
+
+    def changed_inputs(self):
+        """The inputs that are not at their usual value, as text."""
+
+        rows = dict(self.inputs.rows, **self.data.rows)
+        return {k: self.vars[k].get() for k in self.vars if rows[k].changed()}
+
+    def save_inputs(self):
+        """Save the inputs, to open again later."""
+
+        f = filedialog.asksaveasfilename(parent=self.master, title='Save inputs',
+            defaultextension='.json', initialfile='my_inputs.json',
+            filetypes=[('CaveCalc inputs', '*.json')])
+        if f:
+            with open(f, 'w', encoding='utf-8') as out:
+                json.dump(dict(cavecalc_inputs=self.changed_inputs(),
+                               measured_data=self.data_file.get().strip(),
+                               output_folder=self.folder.get()), out, indent=2)
+
+    def open_inputs(self):
+        """Open inputs that were saved earlier."""
+
+        f = filedialog.askopenfilename(parent=self.master, title='Open inputs',
+            filetypes=[('CaveCalc inputs', '*.json'), ('All files', '*')])
+        if not f:
             return
-        self._run_models()
+        try:
+            with open(f, encoding='utf-8') as opened:
+                saved = json.load(opened)
+            values = saved['cavecalc_inputs']
+            self.set_inputs(values)
+        except (ValueError, KeyError, TypeError, AttributeError, tk.TclError):
+            messagebox.showerror('Open inputs', 'This file was not saved by '
+                'CaveCalc:\n%s' % f, parent=self.master)
+            return
+        self.data_file.set(saved.get('measured_data', ''))
+        if saved.get('output_folder'):
+            self.folder.set(saved['output_folder'])
+        unknown = [k for k in values if k not in self.vars]
+        if unknown:
+            messagebox.showwarning('Open inputs', 'This version of CaveCalc '
+                'does not have these inputs, so they were left out:\n%s' %
+                ', '.join(unknown), parent=self.master)
+
+    def script(self):
+        """Write a Python script that runs these models."""
+
+        def write(k, v):
+            if type(getattr(limits, k)) is tuple:
+                v = parse_values(v)
+                v = [plain(x) if isinstance(x, float) else repr(x) for x in v]
+                return v[0] if len(v) == 1 else '[%s]' % ', '.join(v)
+            return repr(v)
+
+        lines = []
+        for k, v in self.changed_inputs().items():
+            if k in TOLERANCES and k not in self.data.found:
+                continue
+            about = title_of(k) + (' (%s)' % units_of(k) if units_of(k) else '')
+            if k in TOLERANCES:
+                about = 'tolerance for ' + about
+            entry = '    %r: %s,' % (k, write(k, v))
+            lines.append('%-44s # %s' % (entry, about))
+        path = self.data_file.get().strip()
+        if path:
+            lines.append("    'user_filepath': %r," % os.path.abspath(path))
+        return ('"""Made by the CaveCalc window. Run it with: python and the '
+                'name of this file."""\n\n'
+                'from cavecalc.forward_models import ForwardModels\n\n'
+                '# Anything that is not listed keeps its usual value\n'
+                'settings = {\n%s\n}\n\n'
+                'model = ForwardModels(settings=settings,\n'
+                '                      output_dir=%r)\n'
+                'model.run_models()\nmodel.save()\n' % (
+                    '\n'.join(lines), os.path.abspath(self.folder.get())))
+
+    def save_script(self):
+        """Save the inputs as a Python script."""
+
+        if not self.check():
+            self.show_problem()
+            return
+        f = filedialog.asksaveasfilename(parent=self.master,
+            title='Save as a Python script', defaultextension='.py',
+            initialfile='my_model.py', filetypes=[('Python scripts', '*.py')])
+        if f:
+            with open(f, 'w', encoding='utf-8') as out:
+                out.write(self.script())
+
+    def open_results(self):
+        """Show the results of an earlier run."""
+
+        self.tabs.select(self.results)
+        self.results.choose()
+
+    # Help
+
+    def web(self, address):
+        """Open a web page."""
+
+        if not th.open_path(address):
+            messagebox.showinfo('CaveCalc', 'Open this page in your browser:\n'
+                                '%s' % address, parent=self.master)
+
+    def show_vpdb(self):
+        """Show the rainfall d18O converted from VSMOW to VPDB. This is for
+        information only. The value in the box is not changed."""
+
+        values = parse_values(self.vars['atm_d18O'].get())
+        if not values or not all(isinstance(v, float) for v in values):
+            messagebox.showinfo('VSMOW to VPDB', 'Type a number in the rainfall '
+                                'box first.', parent=self.master)
+            return
+        messagebox.showinfo('VSMOW to VPDB', 'If your rainfall value is in '
+            'VSMOW:\n\n%s\n\nThis does not change the box. The carbonate comes '
+            'out on the scale you type in, so for carbonate in VPDB, type the '
+            'VPDB value in the box yourself.' % '\n'.join(
+                '%s VSMOW  =  %.2f VPDB' % (plain(v), 0.97001 * v - 29.99)
+                for v in values), parent=self.master)
+
+    def _text_window(self, title, text, width=86):
+        """Show a page of text."""
+
+        top = tk.Toplevel(self.master, bg=th.CARD)
+        top.title(title)
+        top.transient(self.master)
+        box = tk.Text(top, wrap='word', width=width, height=28, font='cc.mono',
+                      bg=th.CARD, fg=th.TEXT, relief='flat', padx=16, pady=12)
+        bar = ttk.Scrollbar(top, command=box.yview)
+        box.configure(yscrollcommand=bar.set)
+        bar.pack(side='right', fill='y')
+        box.pack(fill='both', expand=True)
+        box.insert('1.0', text)
+        box.configure(state='disabled')
+        top.bind('<Escape>', lambda e: top.destroy())
+        box.focus_set()
+        return box
+
+    def show_log(self):
+        """Show the messages from the models."""
+
+        job = self.job or getattr(self, 'last_job', None)
+        if job:
+            box = self._text_window('Details', '\n'.join(job.log) or
+                                    'No messages yet.')
+            box.see('end')
+
+    def show_cda_help(self):
+        """Show the help for the CDA."""
+
+        with open(os.path.join(os.path.dirname(__file__), 'CDA_help.txt'),
+                  encoding='utf-8') as f:
+            self._text_window('Help with the CDA', f.read())
+
+    def show_shortcuts(self):
+        """List the keyboard shortcuts."""
+
+        key = 'Cmd' if self.master.tk.call('tk', 'windowingsystem') == 'aqua' \
+            else 'Ctrl'
+        messagebox.showinfo('Keyboard shortcuts', (
+            'Tab and Shift+Tab:  move between boxes\n'
+            'F1:  help for the box you are in\n'
+            'F5:  run, or stop\n'
+            '{k}+1, {k}+2, {k}+3:  go to each page\n'
+            '{k}+O and {k}+S:  open and save inputs\n'
+            '{k}++ and {k}+-:  larger and smaller text').format(k=key),
+            parent=self.master)
+
+    def show_citation(self):
+        """Show how to cite CaveCalc."""
+
+        self._text_window('How to cite CaveCalc',
+            'If you use CaveCalcV2.0, please cite it, and the original model:\n'
+            '\nHollowood, S. (2027). CaveCalcV2.0 [Computer software]. Zenodo. '
+            'https://doi.org/10.5281/zenodo.25799169\n'
+            '\nOwen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new '
+            'model for speleothem chemistry and isotopes. Computers & '
+            'Geosciences, 119, 115-122. '
+            'https://doi.org/10.1016/j.cageo.2018.06.011\n')
+
 
 class CCAnalyseGUI(object):
-    """The Cavecalc Output GUI window."""
+    """A window with only the results page."""
 
     def __init__(self, master, folder=None):
-        """Open the window. If a folder is given, load the models in it."""
+        """Open the window. If a folder is given, show the results in it."""
 
         self.master = master
-        self.master.title('Cavecalc Output GUI')
-        self.e = Evaluate()
-        self.dir = StringVar()
-        self.dir.set(os.getcwd())
-        self.loaded_dirs = []
-        self.dnum = IntVar() # total no of models loaded
-        self.dnum.set(0)
-        self.settings_report = {}
-
-        # File paths for the CDA
-        self.CDA_input_path = StringVar()
-        self.CDA_path = StringVar()
-
-        self.load_outputs_frame()
-        self.save_buttons_frame()
+        self.theme = th.Theme(master.winfo_toplevel())
+        px = self.theme.px
+        master.title('CaveCalc results')
+        master.geometry('%ix%i' % (px(1060), px(680)))
+        self.results = ResultsPage(master, self.theme)
+        self.results.pack(fill='both', expand=True)
         if folder:
-            self._load(folder)
+            self.results.load(folder)
 
-
-    def _csv_dir_save(self):
-        """Save the loaded models as .csv files."""
-
-        d = filedialog.askdirectory()
-        if d:
-            self.e.save_csvs(d)
-
-    def _mat_save(self):
-        """Save the loaded models as a .mat file."""
-
-        d = filedialog.asksaveasfilename()
-        if d:
-            self.e.save_all_mat(file=d)
-
-    def _add_data(self):
-        """Loads data from the currently selected directory."""
-        d = filedialog.askdirectory()
-
-        if d:
-            self._load(os.path.abspath(d))
-
-    def _load(self, d):
-        """Load the models saved in a folder, unless they are loaded already."""
-
-        if d in self.loaded_dirs:
-            return
-        if not os.path.isfile(os.path.join(d, 'results.pkl')):
-            messagebox.showerror("Load Model Output", "There are no CaveCalc "
-                "results in:\n%s\n\nChoose the output folder of a run. It "
-                "contains results.pkl and settings.pkl." % d)
-            return
-        self.e.load_data(d)
-        self.dnum.set(len(self.e.model_results))
-        self.loaded_dirs.append(d)
-
-    def _open_plotting(self):
-        """Open the plotting window, if there is something to plot."""
-
-        if not self.loaded_dirs:
-            messagebox.showinfo("Open Plotting Window", "Click Load Model "
-                "Output first, and choose the output folder of a run.")
-            return
-        PlottingWindow(self)
-
-    def load_outputs_frame(self):
-        """Add the button that loads models, and the number loaded."""
-
-        F0 = Frame(self.master)
-
-        b = Button(master=F0, text="Load Model Output",
-                   command = lambda : self._add_data())
-        b.grid(row=0, column=0, columnspan=2)
-
-        Label(F0, text="Models Loaded").grid(row=1, column=0, sticky=W)
-
-        t1 = Entry(master=F0, textvariable=self.dnum, state='readonly')
-        t1.grid(row=1,column=1)
-        F0.pack()
-
-    def save_buttons_frame(self):
-        """Add the save and plot buttons."""
-
-        F1 = Frame(self.master)
-
-        b1 = Button(master=F1, text="save as .csv",
-                    command = lambda : self._csv_dir_save())
-        b1.grid(row=0, column=0)
-        b2 = Button(master=F1, text="save as .mat",
-                    command = lambda : self._mat_save())
-        b2.grid(row=0, column=1)
-        b3 = Button(master=F1, text='Open Plotting Window',
-                    command = lambda : self._open_plotting())
-        b3.grid(row=0, column=2)
-
-        F1.pack()
-
-
-class PlottingWindow(Toplevel):
-    """A window for plotting any output against any other."""
-
-    def __init__(self, CCAnalyseGUI):
-        super().__init__(CCAnalyseGUI.master)
-        self.title('Cavecalc Plotting')
-
-
-        self.e = CCAnalyseGUI.e
-        self.b = Evaluate()
-        self.o = self.e.model_results[0]
-        self.s = self.e.model_settings[0]
-        self.report = self.e.get_settings_report()
-
-        lx = Label(self, text = "X variable (Required)")
-        ly = Label(self, text = "Y variable (Required)")
-        ll = Label(self, text = "Label with (Optional)")
-        X_Sel, self.x = self.OutputSelectWidget()
-        Y_Sel, self.y = self.OutputSelectWidget()
-        L_Sel, self.l = self.SettingSelectWidget()
-
-        lx.grid(row=0, column=0, sticky=W)
-        X_Sel.grid(row=0, column=1)
-        ly.grid(row=1, column=0, sticky=W)
-        Y_Sel.grid(row=1, column=1)
-        ll.grid(row=2, column=0, sticky=W)
-        L_Sel.grid(row=2, column=1)
-
-        # Radiobutton selector for data filtering (for plot)
-        self.v = IntVar()
-        self.v.set(0)
-        r0 = Radiobutton(   self, text="Full Model (inc. initial solution)",
-                            variable=self.v, value=0)
-        r1 = Radiobutton(   self, text="Full Model (excl. initial solution)",
-                            variable=self.v, value=1)
-        r2 = Radiobutton(   self, text="Bedrock Dissolution Solution only",
-                            variable=self.v, value=2)
-        r3 = Radiobutton(   self, text="End Point Solution only",
-                            variable=self.v, value=3)
-        r4 = Radiobutton(   self, text="Precipitation Steps only",
-                            variable=self.v, value=4)
-
-
-        r0.grid(row=3)
-        r1.grid(row=4)
-        r2.grid(row=6)
-        r3.grid(row=7)
-        r4.grid(row=5)
-
-        b = self.PlotButton()
-        b.grid(row=8,columnspan=2)
-        self.choose_defaults()
-
-    def choose_defaults(self):
-        """Fill in a useful first graph: d13C of the carbonate as Ca is lost,
-        labelled with an input that differs between the models."""
-
-        y = 'd13C_' + self.s['precipitate_mineralogy']
-        if 'f_ca' in self.o and y in self.o:
-            self.x.set('f_ca')
-            self.y.set(y)
-            self.v.set(4)   # precipitation steps only
-
-        for k in self.s:
-            values = {str(s.get(k)) for s in self.e.model_settings}
-            if len(values) > 1 and k != 'id' and k not in HIDDEN_OPTS:
-                try:
-                    self.l.set(ns(k))
-                except KeyError:
-                    self.l.set(k)
-                break
-
-    def SettingSelectWidget(self):
-        """Make a drop-down menu of the model settings."""
-
-        v = StringVar()
-        opt = list(self.report.keys())
-        if HIDDEN_OPTS:
-            opt = [o for o in opt if o not in HIDDEN_OPTS]
-
-        o = []
-        for entry in opt:
-            try:
-                o.append(ns(entry))
-            except KeyError:
-                o.append(entry)
-        return OptionMenu(self, v, *sorted(o)), v
-
-    def OutputSelectWidget(self):
-        """Make a drop-down menu of the model outputs."""
-
-        v = StringVar()
-        opt = list(self.o.keys())
-        return OptionMenu(self, v, *sorted(opt)), v
-
-    def PlotButton(self):
-        """Make the plot button."""
-
-        b = Button(self, text='Plot Graph',
-                    command = lambda : self.plot())
-        return b
-
-    def plot(self):
-        """Plot the chosen variables for the chosen steps."""
-
-        if not (self.x.get() and self.y.get()):
-            messagebox.showinfo("Plot Graph", "Choose an X variable and a Y "
-                "variable first.")
-            return
-
-        if self.v.get() == 1:
-            a = self.e.filter_by_index(ind=0, n=True)
-        elif self.v.get() == 2:
-            a = self.e.filter_by_index(ind=1)
-        elif self.v.get() == 3:
-            a = self.e.filter_by_index(ind=-1)
-        elif self.v.get() == 4:
-            a = self.e.filter_by_results('step_desc', 'precip')
-
-
-        else:
-            a = copy.deepcopy(self.e)
-
-        f = lambda x : None if x == '' else x
-        x_lab = f(self.x.get())
-        y_lab = f(self.y.get())
-        lab_name = f(self.l.get())
-
-        x = []
-        y = []
-        for v in a.model_results:
-            x.append(v[x_lab])
-            y.append(v[y_lab])
-
-        if not any(len(values) for values in x):
-            messagebox.showinfo("Plot Graph", "There are no steps like this to "
-                "plot. If you chose precipitation steps, no carbonate formed.")
-            return
-
-        if lab_name:
-            labs = [s[ns(lab_name)] for s in a.model_settings]
-        else:
-            labs = None
-
-        print("Plotting...")
-        gplot( x, y, x_lab, y_lab, labs, lab_name )
 
 if __name__ == '__main__':
-    CCInputGUI()
+    root = tk.Tk()
+    CCInputGUI(root)
+    root.mainloop()

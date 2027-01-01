@@ -11,7 +11,8 @@ def main():
                          "On Linux, run: sudo apt install python3-tk\n"
                          "Anaconda already includes it.")
 
-    print("Opening CaveCalc. Keep this window open, as progress appears here.")
+    print("Opening CaveCalc. This can take a few seconds. Keep this window "
+          "open while you use it.")
     from cavecalc.gui.gui import CCInputGUI
     root = tk.Tk()
     CCInputGUI(root)

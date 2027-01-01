@@ -1,63 +1,122 @@
-"""Help text shown when the mouse is over an input in the input window."""
+"""The help for each input. It shows when the mouse rests on the input.
+
+Units, usual values and the name used in scripts are added automatically.
+"""
 
 TOOLTIPS = {
-    # CDA
-    'soil_d13C': 'Sets the stable carbon isotopic composition of the soil-water and soil-gas. Impacts speleothem d13C',
-    'soil_pCO2': 'Sets the concentrations of CO2 within the soil. Alters the extent of bedrock dissolution, and amount of degassing steps. Impacts d13C, d44Ca, DCP, and X/Ca',
-    'cave_pCO2': 'Sets the concentration of cave air CO2. Alters the amount of degassing and prior carbonate precipitation. Impacts d13C, d44Ca and X/Ca',
-    'gas_volume': 'Sets the conditions of bedrock dissolution. More open-system conditions is given by a higher gas volume. Impacts DCP and d13C',
-    'temperature': 'Alters temperature of the cave environment. Impacts fractionation factors of d18O, d13C, and partition coefficients of X/Ca',
-    'atm_d18O': 'Sets the rainfall d18O infiltrating into the karst. Model CaCO3 d18O is given on the same scale you enter here. For the CDA, enter VPDB to match your measured data. Impacts d18O',
+    # Soil and rain
+    'soil_pCO2': 'CO₂ in the soil gas. More CO₂ dissolves more bedrock, and '
+        'gives more degassing in the cave.\n\nAffects δ¹³C, δ⁴⁴Ca, DCP and '
+        'trace elements.',
+    'soil_d13C': 'δ¹³C of the CO₂ in the soil gas.\n\nAffects δ¹³C.',
+    'atm_d18O': 'δ¹⁸O of the rainfall. CaveCalc does not convert between '
+        'scales, so the carbonate comes out on the scale you use here. To '
+        'compare it with measurements in VPDB, enter the rainfall in VPDB.'
+        '\n\nAffects δ¹⁸O.',
+    'soil_R14C': 'Radiocarbon in the soil gas.\n\nAffects DCP.',
+    'atm_R14C': 'Radiocarbon in the atmosphere. DCP is always worked out '
+        'relative to this.\n\nAffects DCP.',
+    'soil_O2': 'Oxygen in the soil gas, as a fraction. It only matters if '
+        'there is pyrite in the bedrock.',
+    'soil_Ca': 'Ca that the soil adds to the water.\n\nAffects trace elements.',
+    'soil_Mg': 'Mg that the soil adds to the water.\n\nAffects Mg/Ca.',
+    'soil_Sr': 'Sr that the soil adds to the water.\n\nAffects Sr/Ca.',
+    'soil_Ba': 'Ba that the soil adds to the water.\n\nAffects Ba/Ca.',
+    'soil_U': 'U that the soil adds to the water.\n\nAffects U/Ca.',
+    'soil_d44Ca': 'δ⁴⁴Ca of the Ca that the soil adds.\n\nAffects δ⁴⁴Ca.',
+    'atmo_exchange': 'How much outside air is mixed into the soil gas. 0 is '
+        'pure soil gas, and 1 is pure outside air.',
+    'atm_pCO2': 'CO₂ in the outside air. Only used if the share of outside air '
+        'is above 0.',
+    'atm_d13C': 'δ¹³C of CO₂ in the outside air. Only used if the share of '
+        'outside air is above 0.',
+    'atm_O2': 'Oxygen in the outside air, as a fraction. Only used if the '
+        'share of outside air is above 0.',
+    'init_pCO2': 'CO₂ in the gas that the water meets. Leave "mix" to have it '
+        'worked out from the soil gas and outside air. You can also type soil, '
+        'atm or a number.',
+    'init_d13C': 'δ¹³C of the gas that the water meets. Leave "mix" to have it '
+        'worked out from the soil gas and outside air. You can also type soil, '
+        'atm or a number.',
+    'init_R14C': 'Radiocarbon in the gas that the water meets. Leave "mix" to '
+        'have it worked out from the soil gas and outside air. You can also '
+        'type soil, atm or a number.',
+    'init_O2': 'Oxygen in the gas that the water meets. Leave "mix" to have it '
+        'worked out from the soil gas and outside air. You can also type soil, '
+        'atm or a number.',
 
-    # Other
-    'atm_O2': 'Sets the atmospheric O2 (given as a decimal fraction)',
-    'atm_pCO2': 'Provides the concentration of atmospheric pCO2. If atmo_exchange > 0, will impact soil-water equilibration',
-    'atm_d13C': 'Provides the stable carbon isotope composition of atmospheric pCO2. If atmo_exchange > 0, will impact d13C after soil-water equilibration',
-    'atm_R14C': 'Sets the radiocarbon activity of atmospheric 14C. DCP is calculated relative to this value',
-    'soil_O2': 'Sets the percentage of O2 gas within the soil (given as a decimal fraction). If bedrock_pyrite > 0, will impact the amount of pyrite oxidation',
-    'soil_R14C': 'Sets the radiocarbon activity within the soil. Impacts DCP',
+    # Bedrock
+    'bedrock_mineral': 'The mineral that the bedrock is made of. Dolomite has '
+        'equal amounts of Mg and Ca, so the bedrock Mg/Ca is not used for it.',
+    'gas_volume': 'The total amount of soil gas that the water exchanges with '
+        'while the bedrock dissolves, in litres for each kg of water. 0 is a '
+        'closed system. Higher is more open.\n\nAffects DCP and δ¹³C.',
+    'bedrock_d13C': 'δ¹³C of the bedrock.\n\nAffects δ¹³C.',
+    'bedrock_MgCa': 'Mg/Ca of the bedrock. Not used for dolomite.\n\nAffects '
+        'Mg/Ca.',
+    'bedrock_SrCa': 'Sr/Ca of the bedrock.\n\nAffects Sr/Ca.',
+    'bedrock_BaCa': 'Ba/Ca of the bedrock.\n\nAffects Ba/Ca.',
+    'bedrock_UCa': 'U/Ca of the bedrock.\n\nAffects U/Ca.',
+    'bedrock_d18O': 'δ¹⁸O of the bedrock, on the same scale as the rainfall.'
+        '\n\nAffects δ¹⁸O.',
+    'bedrock_d44Ca': 'δ⁴⁴Ca of the bedrock.\n\nAffects δ⁴⁴Ca.',
+    'bedrock': 'How much bedrock there is to dissolve. The usual value is far '
+        'more than the water can dissolve. Use less if you let carbonate form '
+        'again.',
+    'bedrock_pyrite': 'Pyrite in the bedrock. It needs oxygen in the soil gas '
+        'above 0 to react.\n\nAffects δ¹³C and DCP.',
+    'reprecip': 'Lets carbonate form again while the bedrock dissolves. The '
+        'amount of bedrock then sets how much the water exchanges with the '
+        'rock.\n\nAffects δ¹³C, δ¹⁸O, δ⁴⁴Ca, DCP and trace elements.',
 
-    # Soil Gas Mixing
-    'atmo_exchange': 'Sets the amount of atmospheric exchange with the soil, impacting soil-water equilibration',
-    'init_O2': 'A mix of the soil and atm O2. Defines the final soilwater gas O2',
-    'init_R14C': 'A mix of the soil and atm R14C. Defines final soilwater gas R14C',
-    'init_d13C': 'A mix of the soil and atm d13C. Defines final soilwater gas d13C',
-    'init_pCO2': 'A mix of the soil and atm pCO2. Defines final soilwater gas pCO2',
-    'soil_Ba': 'Alters the amount of Ba provided by the soil. Impacts Ba/Ca',
-    'soil_Ca': 'Alters the amount of Ca provided by the soil. Impacts X/Ca',
-    'soil_Mg': 'Alters the amount of Mg provided by the soil. Impacts Mg/Ca',
-    'soil_Sr': 'Alters the amount of Sr provided by the soil. Impacts Sr/Ca',
-    'soil_U': 'Alters the amount of U provided by the soil. Impacts U/Ca',
-    'soil_d44Ca': 'Alters the d44Ca of the soil. Impacts d44Ca',
-    'bedrock_BaCa': 'Alters the amount of Ba provided by the bedrock. Impacts Ba/Ca',
-    'bedrock_Ca': 'Alters the amount of Ca provided by the bedrock. Impacts X/Ca',
-    'bedrock_MgCa': 'Alters the amount of Mg provided by the bedrock. Impacts Mg/Ca',
-    'bedrock_SrCa': 'Alters the amount of Sr provided by the bedrock. Impacts Sr/Ca',
-    'bedrock_UCa': 'Alters the amount of U provided by the bedrock. Impacts U/Ca',
-    'bedrock_d44Ca': 'Alters the d44Ca of the bedrock. Impacts d44Ca',
-    'bedrock_d13C': 'Alters the d13C of the bedrock. Impacts d13C',
-    'bedrock_d18O': 'Alters the d18O of the bedrock. Use the same scale as rainfall d18O. Impacts d18O',
+    # Cave
+    'cave_pCO2': 'CO₂ in the cave air. The water stops losing CO₂ when it '
+        'reaches this, so a lower value means more carbonate forms.\n\nAffects '
+        'δ¹³C, δ⁴⁴Ca and trace elements.',
+    'temperature': 'Temperature of the soil, bedrock and cave. One value is '
+        'used for the whole model.\n\nAffects δ¹⁸O, δ¹³C and trace elements.',
+    'kinetics_mode': 'How the water loses CO₂ and forms carbonate. Most people '
+        'only need the usual one. The manual and Owen et al. (2018) explain '
+        'the others.',
+    'co2_decrement': 'The fraction of the dissolved CO₂ that the water loses '
+        'at each step. Smaller is more precise, but slower.',
+    'calcite_sat_limit': 'The saturation index that the water has to reach '
+        'before carbonate forms. Only used in the allow_supersaturation mode.',
+    'cave_air_volume': 'The volume of cave air that the water meets. Only used '
+        'in the single_step_degassing mode, which needs a value above 0.',
+    'cave_d13C': 'δ¹³C of the cave air. Only used in the single_step_degassing '
+        'mode.',
+    'cave_d18O': 'δ¹⁸O used for the cave air. Only used in the '
+        'single_step_degassing mode.',
+    'cave_R14C': 'Radiocarbon in the cave air. Only used in the '
+        'single_step_degassing mode.',
+    'cave_O2': 'Oxygen in the cave air, as a fraction. Only used in the '
+        'single_step_degassing mode.',
 
-    # Bedrock Dissolution Conditions
-    'bedrock': 'Alters the amount of bedrock equilibration with the soil gas. Impacts d13C and DCP',
-    'bedrock_pyrite': 'Alters the amount of pyrite available for oxidation. Amount of oxidation also a function of soil_O2. Impacts d13C and DCP',
-    'reprecip': 'Lets carbonate form again while the bedrock dissolves. The amount of bedrock then sets how much the water exchanges with the rock. Impacts d13C, d18O, DCP, d44Ca and X/Ca',
+    # Speleothem
+    'precipitate_mineralogy': 'The mineral that the speleothem is made of.'
+        '\n\nAffects δ¹³C, δ¹⁸O, δ⁴⁴Ca and trace elements.',
+    'D_MgCa': 'Your own Mg/Ca partition coefficient. Leave it blank to use the '
+        'published value.\n\nAffects Mg/Ca.',
+    'D_SrCa': 'Your own Sr/Ca partition coefficient. Leave it blank to use the '
+        'published value.\n\nAffects Sr/Ca.',
+    'D_BaCa': 'Your own Ba/Ca partition coefficient. Leave it blank to use the '
+        'published value.\n\nAffects Ba/Ca.',
+    'D_UCa': 'Your own U/Ca partition coefficient. Leave it blank to use the '
+        'published value.\n\nAffects U/Ca.',
+    'D_44Ca': 'Your own Ca isotope fractionation, as 1000 ln α. It is usually '
+        'negative. Leave it blank to use the published value.\n\nAffects '
+        'δ⁴⁴Ca.',
 
-    # Cave Air
-    'cave_d13C': 'Alters the stable carbon isotope composition of cave air. NOTE: Default mode does not allow for equilibration with the cave air. To do so, change Degassing/Precipitation Mode to single_step_degassing',
-    'cave_R14C': 'Alters the radiocarbon value of cave air that is equilibrated with the solution R14C. NOTE: Default CaveCalc mode does not allow for equilibration with the cave air. Change Degassing/Precipitation Mode to single_step_degassing to test',
-    'cave_d18O': 'Alters the cave air d18O that is equilibrated with the solution d18O. NOTE: Default CaveCalc mode does not allow for equilibration with the cave air. Change Degassing/Precipitation Mode to single_step_degassing to test',
-    'cave_air_volume': 'Alters the extent of equilibration with the cave air. NOTE: Default CaveCalc mode does not allow for equilibration with the cave air. Change Degassing/Precipitation Mode to single_step_degassing to test',
-    'kinetics_mode': 'Alters fundamental aspects of speleothem chemistry. Refer to Owen et al., 2018: CaveCalc: A new model for speleothem chemistry & isotopes',
-    'precipitate_mineralogy': 'Alters the precipitate mineralogy. Impacts d13C, d18O, X/Ca, and d44Ca',
-
-    # Partition Coefficient / Fractionation Factor Overrides
-    'D_MgCa': 'Overrides the default Mg/Ca partition coefficient (leave blank to use the database value). Applies regardless of precipitate mineralogy selected. Impacts Mg/Ca',
-    'D_SrCa': 'Overrides the default Sr/Ca partition coefficient (leave blank to use the database value). Applies regardless of precipitate mineralogy selected. Impacts Sr/Ca',
-    'D_BaCa': 'Overrides the default Ba/Ca partition coefficient (leave blank to use the database value). Applies regardless of precipitate mineralogy selected. Impacts Ba/Ca',
-    'D_UCa': 'Overrides the default U/Ca partition coefficient (leave blank to use the database value). Applies regardless of precipitate mineralogy selected. Impacts U/Ca',
-    'D_44Ca': 'Overrides the default calcium isotope fractionation factor (leave blank to use the database value). Must be given as 1000ln(alpha), NOT a linear ratio. Applies regardless of precipitate mineralogy selected. Impacts d44Ca',
-    'co2_decrement': 'Fraction of CO2(aq) removed on each degassing step. Alters the resolution of the evolution of d13C, d44Ca, and X/Ca',
-    'calcite_sat_limit': 'Only used when Degassing/Precipitation Mode is allow_supersaturation. CaCO3 only precipitates when saturation index exceeds this value. Impacts d13C, d44Ca, X/Caand d18O',
-    'user_filepath': 'Your measured data, saved as a .csv file with one row per age',
+    # Technical options
+    'totals': 'Extra elements to add to the results, in the way PHREEQC writes '
+        'them.',
+    'molalities': 'Dissolved species to add to the results, in the way PHREEQC '
+        'writes them.',
+    'isotopes': 'Isotope ratios to add to the results, in the way PHREEQC '
+        'writes them.',
+    'phreeqc_log_file': 'Saves the exact PHREEQC input of every model in the '
+        'results folder.',
+    'database': 'The PHREEQC database for calcite speleothems. Aragonite '
+        'always uses aragonite.dat.',
 }

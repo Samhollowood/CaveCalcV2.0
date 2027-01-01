@@ -56,9 +56,9 @@ setup(
         'Topic :: Scientific/Engineering',
     ],
     python_requires='>=3.10',
-    version='2.0.1',
+    version='2.0.2',
     packages=['cavecalc', 'cavecalc.data', 'cavecalc.gui'],
-    package_data={'cavecalc.data': ['*.dat'], 'cavecalc.gui': ['*.txt']},
+    package_data={'cavecalc.data': ['*.dat'], 'cavecalc.gui': ['*.txt', '*.png']},
     scripts=['scripts/cc_input_gui.py', 'scripts/cc_output_gui.py'],
     install_requires=install_requires,
     entry_points={

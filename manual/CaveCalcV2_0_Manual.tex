@@ -125,6 +125,7 @@
 \newcolumntype{R}{>{\raggedleft\arraybackslash}p{1.32cm}}
 \newcommand{\head}[1]{\textsf{\textbf{\small #1}}}
 \newcommand{\grouprow}[1]{\addlinespace[3pt]\multicolumn{5}{@{}l}{\textsf{\textbf{\textcolor{cave}{#1}}}}\\*[1pt]}
+\newcommand{\grouprowtwo}[1]{\addlinespace[3pt]\multicolumn{2}{@{}l}{\textsf{\textbf{\textcolor{cave}{#1}}}}\\*[1pt]}
 
 \begin{document}
 
@@ -200,7 +201,7 @@ Look up a term & \Cref{sec:glossary} \\ \bottomrule
 
 \subsection{How this manual is written}
 
-Names that belong to the program look like this: \code{soil_pCO2}. Buttons and headings in the window look like this: \gui{Run CaveCalc only!}.
+Names that belong to the program look like this: \code{soil_pCO2}. Buttons and headings in the window look like this: \gui{Choose folder}.
 
 Python code is in a blue box. Save it in a file ending in \code{.py} and run it.
 
@@ -294,29 +295,38 @@ Type:
 cavecalc
 \end{shell}
 
-A window opens with the inputs grouped under headings (\cref{fig:gui}). The way it looks depends on your computer.
+The first time can take a little longer. The window has three pages: \gui{Inputs}, \gui{Your data}, which is only for the CDA (\cref{sec:cda}), and \gui{Results}. The \gui{Inputs} page (\cref{fig:gui}) has four cards, which follow the water from the soil to the speleothem.
 
 \begin{figure}[htb]
 \centering
 \includegraphics[width=0.93\textwidth]{gui_open.png}
-\caption{The CaveCalc window with four headings open, filled in for the example below. Inputs in red have the most influence on the speleothem.}
+\caption{The \gui{Inputs} page, filled in for the example below. Boxes that you have changed are shaded. The way it looks depends on your computer.}
 \label{fig:gui}
 \end{figure}
 
 \begin{enumerate}
-  \item Click \gui{Soil Gas End-member} to open it. Set \gui{Soil Gas d13C} to \code{-22} and \gui{Soil Gas pCO2} to \code{5000 10000 20000}. Three values with spaces between them make three models.
-  \item Under \gui{Bedrock Dissolution Conditions}, set \gui{Gas Volume} to \code{100}.
-  \item Under \gui{Cave Air}, set \gui{Cave Air pCO2} to \code{500}.
-  \item Under \gui{General}, set \gui{Temperature} to \code{15}.
-  \item Next to \gui{Output Directory}, click \gui{browse} and choose a new, empty folder for your results.
-  \item Click \gui{Run CaveCalc only!}. A message tells you when it has finished and where your results are. Until then, the window won't respond to clicks. Progress appears in the window where you typed the command.
+  \item Under \gui{Soil and rain}, set \gui{\ce{CO2} in the soil gas} to \code{5000 10000 20000} and \gui{\dC{} of the soil gas} to \code{-22}. Three values with spaces between them make three models.
+  \item Under \gui{Bedrock}, set \gui{Gas volume} to \code{100}.
+  \item Under \gui{Cave}, set \gui{\ce{CO2} in the cave air} to \code{500} and \gui{Temperature} to \code{15}.
+  \item At the bottom, choose the folder for your results, or keep the one that is there.
+  \item Click \gui{Run}. A bar shows the progress, and \gui{Stop} ends the run early. When the models finish, the \gui{Results} page opens with a graph (\cref{sec:plotwin}).
 \end{enumerate}
 
-Anything you leave alone keeps its default value. Hover over a name to see what the input does.
+To fill these in for you, click \gui{Try an example} and choose \gui{Three amounts of soil \ce{CO2}}.
+
+Anything you leave alone keeps its default value. Rest the mouse on a name to see what the input does, its units and its name in scripts. The headings with arrows open more inputs. If you type something that can't be used, the window tells you straight away what to change.
 
 \begin{tip}[Making evenly spaced values]
-Click the \gui{*} button beside a box to fill it with evenly spaced values. Give the smallest value, the largest value and the number of values you want. For example, 5000 to 20000 in 4 steps gives 5000, 10000, 15000 and 20000.
+Click \gui{Range} beside a box to fill it with evenly spaced values. Give the smallest value, the largest value and how many you want. For example, 4 values from 5000 to 20000 are 5000, 10000, 15000 and 20000.
 \end{tip}
+
+\subsubsection*{Saving your inputs}
+
+The \gui{File} menu can save your inputs to open again later. It can also save them as a Python script that runs the same models. This is a good way to start writing your own scripts, and to keep a record of what you did.
+
+\subsubsection*{Larger text and the keyboard}
+
+Click \gui{A+} or \gui{A--} at the top to change the size of the text. You can also use the window without a mouse: \code{Tab} moves between the boxes, \code{F1} shows help for the box you are in, and \code{F5} runs the models. The \gui{Help} menu lists the other shortcuts.
 
 \subsection{Using a script}\label{sec:script}
 
@@ -570,7 +580,7 @@ There are many inputs, but most models only need a few. This section covers the 
 
 \subsection{The inputs that matter most}
 
-These are shown in red in the window.
+These always show on the \gui{Inputs} page of the window.
 
 \begin{tabularx}{\textwidth}{@{}L{2.6cm}XL{2.1cm}l@{}}
 \toprule
@@ -651,7 +661,7 @@ The carbonate \dO{} comes out on whichever scale you used for the rainfall. Ente
 \delta^{18}\mathrm{O}_{\mathrm{VPDB}} = 0.97001 \times \delta^{18}\mathrm{O}_{\mathrm{VSMOW}} - 29.99
 \end{equation*}
 
-For example, rainfall of $-5.68$\pmil{} VSMOW is $-35.5$\pmil{} VPDB, so you would enter \code{-35.5}. In the window, the \gui{Preview as VPDB} button does this sum for you. It doesn't change the box, so type the VPDB value in yourself.
+For example, rainfall of $-5.68$\pmil{} VSMOW is $-35.5$\pmil{} VPDB, so you would enter \code{-35.5}. In the window, \gui{VSMOW to VPDB} does this sum for you. It doesn't change the box, so type the VPDB value in yourself.
 
 Use the same scale for \code{bedrock_d18O} and \code{cave_d18O} as for the rainfall.
 
@@ -703,7 +713,7 @@ For \code{soil_O2}, \code{atm_O2} and \code{cave_O2}, enter 0.21 for 21\%. CaveC
 
 \subsection{Aragonite speleothems}\label{sec:aragonite}
 
-Set \gui{Precipitate mineralogy} to \gui{Aragonite} in the window, under \gui{Aragonite/Calcite Mode}. In a script:
+In the window, set \gui{Speleothem mineral} to \gui{Aragonite}. In a script:
 
 \begin{python}
 settings = {'precipitate_mineralogy': 'Aragonite'}
@@ -725,13 +735,13 @@ settings = {
 }
 \end{python}
 
-The inputs are \code{D_MgCa}, \code{D_SrCa}, \code{D_BaCa}, \code{D_UCa} and \code{D_44Ca}. In the window they are under \gui{Partition Coefficient Overrides} (\cref{fig:coef}). Leave a box blank to use the database value.
+The inputs are \code{D_MgCa}, \code{D_SrCa}, \code{D_BaCa}, \code{D_UCa} and \code{D_44Ca}. In the window, open \gui{Your own partition coefficients} under \gui{Speleothem} (\cref{fig:coef}). Leave a box blank to use the database value.
 
 Your value applies to whichever mineral is forming, and stays the same at every temperature. Values far outside the published range can stop the model from solving. The published values are in \cref{tab:parts}.
 
 \begin{figure}[htb]
 \centering
-\includegraphics[width=0.62\textwidth]{gui_coef.png}
+\includegraphics[width=0.5\textwidth]{gui_coef.png}
 \caption{Entering your own partition coefficients in the window.}
 \label{fig:coef}
 \end{figure}
@@ -840,25 +850,26 @@ If you update CaveCalc or edit its database, choose a new output folder. Otherwi
 % ====================================================================
 \section{Plotting and exporting}\label{sec:plot}
 
-\subsection{In the window}
+\subsection{In the window}\label{sec:plotwin}
 
-Click \gui{CaveCalc Output} in the main window. If you have just run some models, they are already loaded. Then:
+When your models finish, the \gui{Results} page shows a graph (\cref{fig:plotwin}). It changes as soon as you choose something else from the menus beside it:
 
-\begin{enumerate}
-  \item To plot other results, click \gui{Load Model Output} and choose an output folder. The number of models appears. You can load more than one folder to compare them.
-  \item Click \gui{Open Plotting Window} (\cref{fig:plotwin}).
-  \item Choose what to put on each axis, or keep the graph that is filled in for you. \gui{Label with} is optional, and names each line by one of your inputs.
-  \item Choose which steps to show, and click \gui{Plot Graph}.
-\end{enumerate}
+\begin{itemize}
+  \item \gui{Up the side} and \gui{Along the bottom} set what to plot. The most useful outputs come first, and every other column of the results is below them.
+  \item \gui{A colour for each} colours the lines by one of the inputs you gave several values for.
+  \item \gui{Show} sets which steps to plot: only the steps where carbonate forms, every step, or one step from each model.
+\end{itemize}
+
+The buttons under the graph zoom in and save it as a picture.
 
 \begin{figure}[htb]
 \centering
-\includegraphics[width=0.6\textwidth]{gui_plot.png}
-\caption{The plotting window, set up to draw \cref{fig:first}.}
+\includegraphics[width=0.93\textwidth]{gui_results.png}
+\caption{The \gui{Results} page, showing the same graph as \cref{fig:first}.}
 \label{fig:plotwin}
 \end{figure}
 
-The buttons \gui{save as .csv} and \gui{save as .mat} export the results without the settings (one \code{.csv} file per model) or with them (one MATLAB file).
+\gui{Open the table} opens \code{settings_results.csv}, usually in Excel. Under \gui{More}, you can open the results of an earlier run, add another folder of results to the same graph, or save the results in other formats. The \code{.csv} files have one file per model, without the settings. The MATLAB file includes the settings.
 
 \subsection{In a script}\label{sec:plotscript}
 
@@ -985,7 +996,7 @@ The defaults are often much larger than the values in real speleothems, especial
 
 \subsection{Step 3: choose the conditions to test}
 
-List the values you want to test for each input. Start with the inputs in red in the window, and set the bedrock value of every trace element you measured.
+List the values you want to test for each input. Start with the inputs that matter most (\cref{sec:inputs}), and set the bedrock value of every trace element you measured.
 
 The number of models is the number of values multiplied together, and it grows quickly:
 
@@ -1005,15 +1016,33 @@ Test a broad range of conditions with a few values each. Then add more values ar
 
 \subsection{Step 4: run it}
 
-\textbf{In the window:} open \gui{CDA Settings} (\cref{fig:cdagui}), browse to your data file and set your tolerances. Set the inputs under the other headings, choose an output folder and click \gui{Run CaveCalc with CDA!}.
+\textbf{In the window:}
+
+\begin{enumerate}
+  \item On the \gui{Your data} page (\cref{fig:cdagui}), click \gui{Choose file} and find your measured data. The window shows what it found in the file. \gui{Make a blank file to fill in} gives you a file with the right columns.
+  \item Set a tolerance for each measurement. The range of your data is beside each box, to help you choose.
+  \item Read \gui{Before you run}. It lists the conditions you are testing, and warns you if something would stop any match, such as a bedrock Mg/Ca of 0.
+  \item On the \gui{Inputs} page, type the values to test, with spaces between them.
+  \item Click \gui{Run with the CDA}.
+\end{enumerate}
 
 \begin{figure}[htb]
 \centering
-\includegraphics[width=0.56\textwidth]{gui_cda.png}
-\caption{The CDA settings in the window. The lower half redraws the figures from an earlier run.}
+\includegraphics[width=0.78\textwidth]{gui_cda.png}
+\caption{The \gui{Your data} page, with example data.}
 \label{fig:cdagui}
 \end{figure}
 
+The \gui{Results} page then has a \gui{Matches} tab (\cref{fig:guimatches}), with the range of each tested input that matched at each age. The \gui{Figures} tab has the three figures described in \cref{sec:cdaresults}. To see how this works, choose \gui{Compare with measured data (CDA)} from the \gui{Examples} menu.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.78\textwidth]{gui_matches.png}
+\caption{The matches for the example in the window. Each row is one age.}
+\label{fig:guimatches}
+\end{figure}
+
+\needspace{26\baselineskip}
 \textbf{In a script:} add the data file and tolerances to your settings.
 
 \begin{python}
@@ -1192,7 +1221,7 @@ Now all three samples have matches. This table groups them by soil \dC{}:
   \item \textbf{Adding more runs:} use the same output folder.
   \item \textbf{Changing your measured data:} use a new output folder. CaveCalc stops with a message if you forget.
   \item \textbf{If a run is interrupted:} start again in a new output folder. Otherwise some matches will be counted twice.
-  \item \textbf{Drawing the figures again:} open \gui{CDA Settings}, choose your data file and results folder, and click \gui{Plot}. In a script:
+  \item \textbf{Seeing the figures again:} in the window, choose \gui{Open earlier results} from the \gui{File} menu, and choose the results folder. To draw them again in a script:
 \end{itemize}
 
 \begin{python}
@@ -1311,15 +1340,15 @@ Set \code{phreeqc_log_file} to \code{True} to save what CaveCalc sends to PHREEQ
 \code{cavecalc/analyse.py} & Loads and plots results \\
 \code{cavecalc/setter.py} & Checks inputs and builds combinations of them \\
 \code{cavecalc/data/} & Default inputs, input limits and the databases \\
-\code{cavecalc/gui/} & The window \\
+\code{cavecalc/gui/} & The window. The top of \code{gui.py} lists what each file does \\
 \code{API_model/}, \code{examples/}, \code{scripts/} & Scripts to copy, examples, and the files that open the window \\ \bottomrule
 \end{tabularx}
 
 To understand the code, start with the \code{run} function of the \code{Simulator} class in \code{caves.py}, which runs the stages of \cref{sec:how} in order. For the CDA, start with \code{run_CDA} in \code{cda.py}. The match rule is in \code{is_match}, in the same file.
 
-To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} in \code{cavecalc/data}, and to \code{mapping.py} and \code{layout.py} in \code{cavecalc/gui}.
+To add a new input, add it to \code{defaults.py} and \code{types_and_limits.py} in \code{cavecalc/data}, and to \code{mapping.py}, \code{layout.py} and \code{tooltips.py} in \code{cavecalc/gui}.
 
-To release a new version, change the version number in \code{setup.py} and \code{CITATION.cff}. Then publish a release on GitHub with the same number, such as \code{v2.0.2}. It goes to PyPI and Zenodo automatically.
+To release a new version, change the version number in \code{setup.py} and \code{CITATION.cff}. Then publish a release on GitHub with the same number, such as \code{v2.0.3}. It goes to PyPI and Zenodo automatically.
 
 % ====================================================================
 \section{Problems and fixes}\label{sec:problems}
@@ -1331,7 +1360,6 @@ To release a new version, change the version number in \code{setup.py} and \code
 \head{Problem} & \head{Try this} \\ \midrule
 \code{PHREEQC did not start} & Follow the instructions in the message. \\
 \code{cavecalc} is not recognised, or \code{No module named 'cavecalc'} & Activate your environment with \code{conda activate cavecalc}. If that doesn't help, repeat step 2 of \cref{sec:install}. \\
-The window says it is not responding & It is probably still running your models. Look for progress in the window where you typed \code{cavecalc}. \\
 \code{No module named 'tkinter'} & On Linux, run \code{sudo apt install python3-tk}. Anaconda already includes it. \\
 An update, or my own changes, made no difference & Follow the updating steps in \cref{sec:install}, and use a new output folder. \\ \bottomrule
 \end{tabularx}
@@ -1344,6 +1372,7 @@ An update, or my own changes, made no difference & Follow the updating steps in 
 No carbonate forms & The water must have more \ce{CO2} than the cave air. Raise \code{soil_pCO2} or \code{gas_volume}, or lower \code{cave_pCO2}. With \code{allow_supersaturation}, try a lower \code{calcite_sat_limit} too (\cref{sec:modes}). \\
 All my trace elements are 0 & Set a bedrock or soil value for each one. \\
 \dO{} is about 30\pmil{} out & The rainfall and the measurements are on different scales. See \cref{sec:scale}. \\
+CaveCalc can't write to \code{settings_results.csv} & The file is probably open in Excel. Close it and run again. \\
 PHREEQC gives an error, or says it has not converged & One of the inputs is probably extreme. Check that oxygen is a fraction and that your partition coefficients are realistic. If you are using \code{single_step_degassing}, try a slightly different \code{cave_air_volume}. \\
 It is slow & Test fewer values, use a larger \code{co2_decrement} while exploring, or run models in parallel (\cref{sec:many}). \\ \bottomrule
 \end{tabularx}
@@ -1396,7 +1425,7 @@ If none of this helps, open an issue at \url{https://github.com/Samhollowood/Cav
 If you use CaveCalcV2.0, please cite it:
 
 \begin{quote}
-Hollowood, S. (2027). \emph{CaveCalcV2.0} (version 2.0.1) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799169}{doi:10.5281/zenodo.25799169}
+Hollowood, S. (2027). \emph{CaveCalcV2.0} (version 2.0.2) [Computer software]. Zenodo. \href{https://doi.org/10.5281/zenodo.25799169}{doi:10.5281/zenodo.25799169}
 \end{quote}
 
 Please also cite the original model, \citet{owen2018}. If the published fractionation factors or partition coefficients are important to your work, cite the studies in \cref{tab:frac,tab:parts} too.
@@ -1523,7 +1552,7 @@ These are all of the inputs, grouped by what they describe. ``Database'' means t
 \texttt{tolerance\_\allowbreak{}BaCa} & Largest allowed difference for Ba/Ca. & mmol/mol & 0.3 &  \\
 \texttt{tolerance\_\allowbreak{}UCa} & Largest allowed difference for U/Ca. & mmol/mol & 0.3 &  \\
 \grouprow{Files and extra output}
-\texttt{out\_\allowbreak{}dir} & Output folder chosen in the GUI. In a script, use \code{output_dir} in \code{ForwardModels} instead. &  & \texttt{'./\allowbreak{}cavecalc\_\allowbreak{}output/\allowbreak{}'} &  \\
+\texttt{out\_\allowbreak{}dir} & Output folder chosen in the window. In a script, use \code{output_dir} in \code{ForwardModels} instead. &  & \texttt{'./\allowbreak{}cavecalc\_\allowbreak{}output/\allowbreak{}'} &  \\
 \texttt{database} & PHREEQC database for calcite speleothems. Aragonite always uses \code{aragonite.dat}. &  & \texttt{'calcite.dat'} &  \\
 \texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file} & \code{True} saves the PHREEQC input of every model. &  & \texttt{False} &  \\
 \texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file\_\allowbreak{}name} & Name of those files. \code{{}} becomes the model number. &  & \texttt{'log\_\allowbreak{}\{\}.phr'} &  \\
@@ -1536,7 +1565,7 @@ These are all of the inputs, grouped by what they describe. ``Database'' means t
 \subsection{Where to find them in the window}
 
 \small
-\begin{longtable}{@{}L{4.9cm}L{10.8cm}@{}}
+\begin{longtable}{@{}L{4.5cm}L{11.2cm}@{}}
 \toprule
 \head{Heading} & \head{Inputs} \\ \midrule
 \endfirsthead
@@ -1545,20 +1574,27 @@ These are all of the inputs, grouped by what they describe. ``Database'' means t
 \endhead
 \bottomrule
 \endfoot
-Atmospheric End-member & \texttt{atm\_\allowbreak{}pCO2}, \texttt{atm\_\allowbreak{}d13C}, \texttt{atm\_\allowbreak{}R14C}, \texttt{atm\_\allowbreak{}O2} \\
-Soil Gas End-member & \texttt{soil\_\allowbreak{}pCO2}, \texttt{soil\_\allowbreak{}d13C}, \texttt{soil\_\allowbreak{}R14C}, \texttt{soil\_\allowbreak{}O2} \\
-Mixed Gas & \texttt{atmo\_\allowbreak{}exchange}, \texttt{init\_\allowbreak{}pCO2}, \texttt{init\_\allowbreak{}d13C}, \texttt{init\_\allowbreak{}R14C}, \texttt{init\_\allowbreak{}O2} \\
-Cave Air & \texttt{cave\_\allowbreak{}O2}, \texttt{cave\_\allowbreak{}pCO2}, \texttt{cave\_\allowbreak{}d13C}, \texttt{cave\_\allowbreak{}R14C}, \texttt{cave\_\allowbreak{}d18O}, \texttt{cave\_\allowbreak{}air\_\allowbreak{}volume} \\
-File IO Settings & \texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file}, \texttt{out\_\allowbreak{}dir} \\
-Soil Metals (Chloride Salts) & \texttt{soil\_\allowbreak{}Ca}, \texttt{soil\_\allowbreak{}Mg}, \texttt{soil\_\allowbreak{}Sr}, \texttt{soil\_\allowbreak{}Ba}, \texttt{soil\_\allowbreak{}U}, \texttt{soil\_\allowbreak{}d44Ca} \\
-Bedrock Chemistry & \texttt{bedrock\_\allowbreak{}mineral}, \texttt{bedrock\_\allowbreak{}d44Ca}, \texttt{bedrock\_\allowbreak{}d13C}, \texttt{bedrock\_\allowbreak{}d18O}, \texttt{bedrock\_\allowbreak{}MgCa}, \texttt{bedrock\_\allowbreak{}SrCa}, \texttt{bedrock\_\allowbreak{}BaCa}, \texttt{bedrock\_\allowbreak{}UCa} \\
-Bedrock Dissolution Conditions & \texttt{bedrock}, \texttt{bedrock\_\allowbreak{}pyrite}, \texttt{gas\_\allowbreak{}volume}, \texttt{reprecip} \\
-General & \texttt{temperature}, \texttt{atm\_\allowbreak{}d18O} \\
-Aragonite/Calcite Mode & \texttt{database}, \texttt{precipitate\_\allowbreak{}mineralogy} \\
-Partition Coefficient Overrides & \texttt{D\_\allowbreak{}MgCa}, \texttt{D\_\allowbreak{}SrCa}, \texttt{D\_\allowbreak{}BaCa}, \texttt{D\_\allowbreak{}UCa}, \texttt{D\_\allowbreak{}44Ca} \\
-Scripting Options & \texttt{co2\_\allowbreak{}decrement}, \texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit}, \texttt{kinetics\_\allowbreak{}mode} \\
-Additional PHREEQC output & \texttt{totals}, \texttt{molalities}, \texttt{isotopes} \\
-CDA Settings & \texttt{user\_\allowbreak{}filepath}, \texttt{tolerance\_\allowbreak{}d13C}, \texttt{tolerance\_\allowbreak{}d18O}, \texttt{tolerance\_\allowbreak{}DCP}, \texttt{tolerance\_\allowbreak{}d44Ca}, \texttt{tolerance\_\allowbreak{}MgCa}, \texttt{tolerance\_\allowbreak{}SrCa}, \texttt{tolerance\_\allowbreak{}BaCa}, \texttt{tolerance\_\allowbreak{}UCa} \\
+\grouprowtwo{Soil and rain}
+Always shown & \texttt{soil\_\allowbreak{}pCO2}, \texttt{soil\_\allowbreak{}d13C}, \texttt{atm\_\allowbreak{}d18O} \\
+Radiocarbon and oxygen & \texttt{soil\_\allowbreak{}R14C}, \texttt{atm\_\allowbreak{}R14C}, \texttt{soil\_\allowbreak{}O2} \\
+Metals added by the soil & \texttt{soil\_\allowbreak{}Ca}, \texttt{soil\_\allowbreak{}Mg}, \texttt{soil\_\allowbreak{}Sr}, \texttt{soil\_\allowbreak{}Ba}, \texttt{soil\_\allowbreak{}U}, \texttt{soil\_\allowbreak{}d44Ca} \\
+Mixing with outside air & \texttt{atmo\_\allowbreak{}exchange}, \texttt{atm\_\allowbreak{}pCO2}, \texttt{atm\_\allowbreak{}d13C}, \texttt{atm\_\allowbreak{}O2}, \texttt{init\_\allowbreak{}pCO2}, \texttt{init\_\allowbreak{}d13C}, \texttt{init\_\allowbreak{}R14C}, \texttt{init\_\allowbreak{}O2} \\
+\grouprowtwo{Bedrock}
+Always shown & \texttt{bedrock\_\allowbreak{}mineral}, \texttt{gas\_\allowbreak{}volume}, \texttt{bedrock\_\allowbreak{}d13C}, \texttt{bedrock\_\allowbreak{}MgCa}, \texttt{bedrock\_\allowbreak{}SrCa}, \texttt{bedrock\_\allowbreak{}BaCa}, \texttt{bedrock\_\allowbreak{}UCa} \\
+Other bedrock inputs & \texttt{bedrock\_\allowbreak{}d18O}, \texttt{bedrock\_\allowbreak{}d44Ca}, \texttt{bedrock\_\allowbreak{}pyrite}, \texttt{bedrock}, \texttt{reprecip} \\
+\grouprowtwo{Cave}
+Always shown & \texttt{cave\_\allowbreak{}pCO2}, \texttt{temperature} \\
+How the water loses \ce{CO2} & \texttt{kinetics\_\allowbreak{}mode}, \texttt{co2\_\allowbreak{}decrement}, \texttt{calcite\_\allowbreak{}sat\_\allowbreak{}limit} \\
+Other cave air inputs & \texttt{cave\_\allowbreak{}air\_\allowbreak{}volume}, \texttt{cave\_\allowbreak{}d13C}, \texttt{cave\_\allowbreak{}d18O}, \texttt{cave\_\allowbreak{}R14C}, \texttt{cave\_\allowbreak{}O2} \\
+\grouprowtwo{Speleothem}
+Always shown & \texttt{precipitate\_\allowbreak{}mineralogy} \\
+Your own partition coefficients & \texttt{D\_\allowbreak{}MgCa}, \texttt{D\_\allowbreak{}SrCa}, \texttt{D\_\allowbreak{}BaCa}, \texttt{D\_\allowbreak{}UCa}, \texttt{D\_\allowbreak{}44Ca} \\
+Technical options & \texttt{totals}, \texttt{molalities}, \texttt{isotopes}, \texttt{phreeqc\_\allowbreak{}log\_\allowbreak{}file}, \texttt{database} \\
+\grouprowtwo{Your data page}
+Your measurements & \texttt{user\_\allowbreak{}filepath} \\
+How close is close enough? & \texttt{tolerance\_\allowbreak{}d13C}, \texttt{tolerance\_\allowbreak{}d18O}, \texttt{tolerance\_\allowbreak{}d44Ca}, \texttt{tolerance\_\allowbreak{}DCP}, \texttt{tolerance\_\allowbreak{}MgCa}, \texttt{tolerance\_\allowbreak{}SrCa}, \texttt{tolerance\_\allowbreak{}BaCa}, \texttt{tolerance\_\allowbreak{}UCa} \\
+\grouprowtwo{Bottom of the window}
+Save results in & \texttt{out\_\allowbreak{}dir} \\
 \end{longtable}
 \normalsize
 

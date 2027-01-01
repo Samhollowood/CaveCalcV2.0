@@ -57,17 +57,21 @@ conda activate cavecalc
 cavecalc
 ```
 
-1. Click a heading, such as **Soil Gas End-member**, and change any values you want. Hover over a name to see what it does.
-2. To run several models at once, type several values with spaces between them, such as `5000 10000 20000`.
-3. Choose an **Output Directory** (the folder for your results).
-4. Click **Run CaveCalc only!** and wait for the message that says it has finished.
-5. To draw a graph, click **CaveCalc Output**, **Open Plotting Window**, then **Plot Graph**.
+1. Fill in what you know about your cave, and leave the rest as it is. Rest the mouse on a name for help.
+2. To compare conditions, type several values with spaces between them, such as `5000 10000 20000`.
+3. Click **Run**. Your graph appears when the models finish.
 
-<img src="manual/figures/gui_open.png" width="800" alt="The CaveCalc window, with the soil gas, cave air, bedrock dissolution and general sections open">
+New to CaveCalc? Click **Try an example**, then **Run**.
+
+<img src="manual/figures/gui_open.png" width="800" alt="The Inputs page of the CaveCalc window, with a picture of the soil, bedrock and cave beside the boxes for each of them">
+
+<img src="manual/figures/gui_results.png" width="800" alt="The Results page, with a graph of carbonate d13C as Ca is lost, and one line for each of three soil CO2 values">
+
+You can also save your inputs as a Python script, from the **File** menu.
 
 ### In a Python script
 
-This runs three models and draws a graph. Save it as `my_model.py` and run it with `python my_model.py`.
+This runs the three models shown above and draws the same graph. Save it as `my_model.py` and run it with `python my_model.py`.
 
 ```python
 from cavecalc.forward_models import ForwardModels
@@ -94,8 +98,6 @@ e = e.filter_by_index(0, n=True)         # leave out the soil water
 e.plot_models(x_key='f_ca', y_key='d13C_Calcite', label_with='soil_pCO2')
 cca.plt.show()
 ```
-
-<img src="manual/figures/first_plot.png" width="450" alt="Graph of calcite d13C against f_ca, with one line for each of three soil pCO2 values">
 
 If you give lists for more than one input, CaveCalc runs **every combination**. Each model takes one or two seconds, so start small.
 
@@ -153,19 +155,19 @@ You can use d13C and d18O (‰ VPDB), d44Ca (‰), DCP (%), and MgCa, SrCa, BaCa
 
 **2. Choose the conditions to test, and your tolerances.** A tolerance is how close the model must be to your measurement. Set these to suit your data, because the defaults for trace elements are larger than the values in many speleothems.
 
-**3. Run it.** In the window, open **CDA Settings**, choose your file and click **Run CaveCalc with CDA!**. Or use a script:
+**3. Run it.** In the window, choose your file and set your tolerances on the **Your data** page. Type the conditions to test on the **Inputs** page, then click **Run with the CDA**. Or use a script:
 
 ```python
 from cavecalc.forward_models import ForwardModels
 
 settings = {
     # Conditions to test
-    'soil_pCO2': [2000, 5000, 8000],
+    'soil_pCO2': [5000, 8000],
     'soil_d13C': [-18, -21],
     'gas_volume': [50, 200],
     'cave_pCO2': 260,
-    'atm_d18O': -35.5,                   # rainfall, in VPDB
-    'bedrock_MgCa': [50, 100],
+    'atm_d18O': -36,                     # rainfall, in VPDB
+    'bedrock_MgCa': [25, 50],
 
     # Your data, and how close a model must be to match it
     'user_filepath': 'my_data.csv',
@@ -179,7 +181,11 @@ model.run_models()
 model.save()
 ```
 
-A model step matches when it is within the tolerance for **every** proxy measured at that age. All the matches, and the conditions that gave them, are in `CDA_Results/Matches.csv` in your output folder. Three figures are saved there too. This is one of them, from a bigger run on the same data:
+A model step matches when it is within the tolerance for **every** proxy measured at that age. All the matches, and the conditions that gave them, are in `CDA_Results/Matches.csv` in your output folder. The window also sums them up for each age:
+
+<img src="manual/figures/gui_matches.png" width="800" alt="The Matches tab of the Results page. For each age, it shows how many matches there are and the range of each condition that matched">
+
+Three figures are saved too. This is one of them, from a bigger run on the same data:
 
 <img src="manual/figures/cda_flow_path.png" width="700" alt="The flow path controls figure from the CDA, with box plots of the soil gas volume and f_ca values that match the data at each age">
 
@@ -192,9 +198,9 @@ A model step matches when it is within the tolerance for **every** proxy measure
 | Problem | Try this |
 |---|---|
 | `cavecalc` is not recognised, or `No module named 'cavecalc'` | Run `conda activate cavecalc` first. |
-| The window says it is not responding | It is probably still running your models. Progress appears where you typed `cavecalc`. |
 | `PHREEQC did not start` | Follow the instructions in the message. |
 | `No module named 'tkinter'` | On Linux, run `sudo apt install python3-tk`. Anaconda already includes it. |
+| CaveCalc can't write to `settings_results.csv` | Close the file in Excel, then run again. |
 | No carbonate forms | Raise `soil_pCO2` or `gas_volume`, or lower `cave_pCO2`. |
 | An update, or a change to the code, made no difference | Install it again, and use a new output folder. CaveCalc reuses saved results in an old one. |
 
@@ -218,7 +224,7 @@ These are all in the [user manual (PDF)](CaveCalcV2_0_Manual.pdf):
 
 If you use CaveCalcV2.0, please cite it, and the original model:
 
-- Hollowood, S. (2027). CaveCalcV2.0 (version 2.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799169
+- Hollowood, S. (2027). CaveCalcV2.0 (version 2.0.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25799169
 - Owen, R., Day, C.C. and Henderson, G.M. (2018). CaveCalc: A new model for speleothem chemistry and isotopes. *Computers & Geosciences*, 119, 115-122. https://doi.org/10.1016/j.cageo.2018.06.011
 
 ## Contact

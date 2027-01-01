@@ -17,19 +17,19 @@ CONTENTS
 7.  Why does almost everything match?
 8.  What if I don't know my bedrock values?
 9.  Can I add more runs later?
-10. How do I draw the figures again?
+10. How do I see the figures again?
 11. Where can I get help?
 
 
 1. HOW DO I USE IT?
-   - Under "CDA Settings", browse to your measured data file (.csv).
+   - On the "Your data" page, choose your measured data file (.csv). It
+     shows what it found in the file.
    - Set the tolerance for each proxy you measured.
-   - Under the other headings, set the conditions you want to test. Type
-     several values with spaces between them to test each one.
-   - Choose a new Output Directory.
-   - Click "Run CaveCalc with CDA!".
-   Progress appears in the window where you started CaveCalc. If there are
-   matches, three figures open one at a time. Close each one to see the next.
+   - On the "Inputs" page, set the conditions you want to test. Type several
+     values with spaces between them to test each one.
+   - Click "Run with the CDA".
+   The matches and three figures appear on the "Results" page. To see how it
+   works, choose Examples, then "Compare with measured data (CDA)".
 
 
 2. HOW SHOULD MY DATA BE LAID OUT?
@@ -64,7 +64,7 @@ CONTENTS
 
 
 5. WHERE ARE THE RESULTS?
-   In a folder called CDA_Results, inside your Output Directory. Matches.csv
+   In a folder called CDA_Results, inside your results folder. Matches.csv
    is the main result. It is only made if there are matches. All_outputs.csv
    holds every step of every model, matched or not.
 
@@ -74,7 +74,7 @@ CONTENTS
    - Set a bedrock value for every trace element and for d44Ca if you
      measured them. The bedrock trace element defaults are 0.
    - Carbonate only forms if the water has more CO2 than the cave air. Try a
-     higher Soil Gas pCO2 or a lower Cave Air pCO2.
+     higher CO2 in the soil gas, or a lower CO2 in the cave air.
    - Test a wider range of conditions, or use larger tolerances.
 
 
@@ -88,13 +88,12 @@ CONTENTS
 
 
 9. CAN I ADD MORE RUNS LATER?
-   Yes. Use the same Output Directory and new matches are added to the old
-   ones. If your measured data has changed, use a new Output Directory.
+   Yes. Save in the same folder, and new matches are added to the old ones.
+   If your measured data has changed, use a new folder.
 
 
-10. HOW DO I DRAW THE FIGURES AGAIN?
-   Under "CDA Settings", choose your data file. Set "CDA results path" to your
-   CDA_Results folder and click "Plot".
+10. HOW DO I SEE THE FIGURES AGAIN?
+   Choose File, then "Open earlier results", and choose the results folder.
 
 
 11. WHERE CAN I GET HELP?
